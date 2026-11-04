@@ -35,7 +35,7 @@ boxMaterial.setDiffuseTexture(tex);
 boxMaterial.build();
 
 box = new Box("box", engine, 1, 1, 1, boxMaterial);
-// box.position = glMatrix.vec3.fromValues(-0.5, 0, -0.1);
+box.position = glMatrix.vec3.fromValues(-0.5, 0, -0.1);
 box2 = new Box("box2", engine, 1, 1, 1, boxMaterial);
 engine.addMesh(box);
 

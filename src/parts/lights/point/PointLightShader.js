@@ -1,4 +1,4 @@
-const pointLightShader = new PostprocessShader("pointLightShader",
+const pointLightShader = new EffectShader("pointLightShader",
 /* glsl */ `
 
 struct GlobalUniforms {
@@ -108,6 +108,7 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     // let lighting = lightColor;
 
     var finalColor = vec4f(diffuseColor * lighting, 1.0);
+    // finalColor.rgb = lightColor;
     
     // return vec4f(deferred0Color.rgb, 1.0);
     // return mix(vec4f(deferred0Color.rgb, 1.0), vec4f(deferred1Color.rgb, 1.0), step(0.1, input.uv.x));

@@ -1,4 +1,4 @@
-class Postprocess extends Material {
+class Effect extends Material {
     /*
     static meshDataArrays = {
         positions: new Float32Array([
@@ -23,31 +23,31 @@ class Postprocess extends Material {
     }
 
     static buildBuffers(engine){
-        if(!Postprocess.meshDataBuffers.positions){
+        if(!Effect.meshDataBuffers.positions){
             const device = engine.device;
-            Postprocess.meshDataBuffers.positions = device.createBuffer({
-                size: Postprocess.meshDataArrays.positions.byteLength,
+            Effect.meshDataBuffers.positions = device.createBuffer({
+                size: Effect.meshDataArrays.positions.byteLength,
                 usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
                 mappedAtCreation: true
             });
-            new Float32Array(Postprocess.meshDataBuffers.positions.getMappedRange()).set(Postprocess.meshDataArrays.positions);
-            Postprocess.meshDataBuffers.positions.unmap();
+            new Float32Array(Effect.meshDataBuffers.positions.getMappedRange()).set(Effect.meshDataArrays.positions);
+            Effect.meshDataBuffers.positions.unmap();
 
-            Postprocess.meshDataBuffers.texCoords = device.createBuffer({
-                size: Postprocess.meshDataArrays.texCoords.byteLength,
+            Effect.meshDataBuffers.texCoords = device.createBuffer({
+                size: Effect.meshDataArrays.texCoords.byteLength,
                 usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
                 mappedAtCreation: true
             });
-            new Float32Array(Postprocess.meshDataBuffers.texCoords.getMappedRange()).set(Postprocess.meshDataArrays.texCoords);
-            Postprocess.meshDataBuffers.texCoords.unmap();
+            new Float32Array(Effect.meshDataBuffers.texCoords.getMappedRange()).set(Effect.meshDataArrays.texCoords);
+            Effect.meshDataBuffers.texCoords.unmap();
 
-            Postprocess.meshDataBuffers.indices = device.createBuffer({
-                size: Postprocess.meshDataArrays.indices.byteLength,
+            Effect.meshDataBuffers.indices = device.createBuffer({
+                size: Effect.meshDataArrays.indices.byteLength,
                 usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
                 mappedAtCreation: true
             });
-            new Uint32Array(Postprocess.meshDataBuffers.indices.getMappedRange()).set(Postprocess.meshDataArrays.indices);
-            Postprocess.meshDataBuffers.indices.unmap();
+            new Uint32Array(Effect.meshDataBuffers.indices.getMappedRange()).set(Effect.meshDataArrays.indices);
+            Effect.meshDataBuffers.indices.unmap();
         }
     }*/
 

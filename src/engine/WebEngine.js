@@ -84,7 +84,7 @@ class WebEngine {
         this.renderProcesses = {
             "clearLightTarget": null,
         };
-        this.postprocesses = [new OutputPostprocess("output",this, ShaderStore.shaders['outputPostprocessShader'])];//new DeferredCompositePostprocess("deferredComposite",this, ShaderStore.shaders['deferredCompositeShader'])];
+        this.effects = [new OutputEffect("output",this, ShaderStore.shaders['outputEffectShader'])];//new DeferredCompositeEffect("deferredComposite",this, ShaderStore.shaders['deferredCompositeShader'])];
 
         this._lastDrawTime = performance.now();
         this._frameTimes = [];
@@ -113,12 +113,12 @@ class WebEngine {
 
         this._setupLights();
         this._setupRenderProcesses();
-        this._setupPostprocesses();
+        this._setupEffects();
 
 
-        // for(const postprocess of this.postprocesses){
-        //     console.log('postprocess', postprocess.name, postprocess);
-        //     postprocess.build(); // Hacky fix, need to rework setup so stuff work in the right order.
+        // for(const effect of this.effects){
+        //     console.log('effect', effect.name, effect);
+        //     effect.build(); // Hacky fix, need to rework setup so stuff work in the right order.
         // }
     }
 
@@ -184,11 +184,11 @@ class WebEngine {
 
             this.camera.updateAspectRatio(this._canvas.clientWidth, this._canvas.clientHeight);
 
-            for(let postprocess of this.postprocesses){
-                postprocess.onResize(this);
+            for(let effect of this.effects){
+                effect.onResize(this);
             }
             for(let light of this.lights){
-                light.postprocess.onResize(this);
+                light.effect.onResize(this);
             }
             window.clearTimeout(this.resizeTimeout);
             window.setTimeout((() => { this.resizeFreeze = false; }).bind(this), 10);
@@ -269,14 +269,14 @@ class WebEngine {
     }
 
     _setupRenderProcesses(){
-        this.renderProcesses["clearLightTarget"] = new ClearPostprocess("clearLightTarget", this, this.deferredRenderTargets[4]);
+        this.renderProcesses["clearLightTarget"] = new ClearEffect("clearLightTarget", this, this.deferredRenderTargets[4]);
     }
 
-    _setupPostprocesses(){
-        // Postprocess.buildBuffers(this);
+    _setupEffects(){
+        // Effect.buildBuffers(this);
 
-        for(const postprocess of this.postprocesses){
-            postprocess.setup();
+        for(const effect of this.effects){
+            effect.setup();
         }
     }
 
@@ -539,7 +539,7 @@ class WebEngine {
 
         this._renderLights(commandEncoder);
 
-        this._postprocess(commandEncoder);
+        this._renderEffects(commandEncoder);
 
         this._device.queue.submit([commandEncoder.finish()]);
 
@@ -623,7 +623,7 @@ class WebEngine {
         // }
         // );
         for(const light of this.lights){
-            // light.postprocess.updateUniforms();
+            // light.effect.updateUniforms();
             this._writeLightTransformToDataBuffer(light);
             // light.renderWithPass(passEncoder, this, this.globalBindGroup);
             light.render(commandEncoder, this, this.buffersGPU, this.globalBindGroup);
@@ -631,18 +631,18 @@ class WebEngine {
         // passEncoder.end();
     }
 
-    _postprocess(commandEncoder){
+    _renderEffects(commandEncoder){
 
-        for(const postprocess of this.postprocesses){
-            postprocess.render(commandEncoder, this, this.globalBindGroup);
-            // postprocess.onRender(this);
+        for(const effect of this.effects){
+            effect.render(commandEncoder, this, this.globalBindGroup);
+            // effect.onRender(this);
             
-            // const passEncoder = commandEncoder.beginRenderPass(postprocess.renderDescriptor);
-            // const pipeline = postprocess.pipeline;
+            // const passEncoder = commandEncoder.beginRenderPass(effect.renderDescriptor);
+            // const pipeline = effect.pipeline;
 
             // passEncoder.setPipeline(pipeline);
 
-            // passEncoder.setBindGroup(0, postprocess.bindGroup);
+            // passEncoder.setBindGroup(0, effect.bindGroup);
 
 
             // passEncoder.draw(3);

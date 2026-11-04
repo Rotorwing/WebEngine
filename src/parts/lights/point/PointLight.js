@@ -9,7 +9,7 @@ class PointLight extends LightBase {
     }
 
     setup(){
-        this.postprocess = new LightPostprocess(this._name + "_postprocess", this._engine, ShaderStore.getShader("pointLightShader"));
+        this.effect = new LightEffect(this._name + "_effect", this._engine, ShaderStore.getShader("pointLightShader"));
         super.setup();
     }
 

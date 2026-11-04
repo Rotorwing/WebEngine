@@ -1,4 +1,4 @@
-class ClearPostprocess extends Postprocess {
+class ClearEffect extends Effect {
     constructor(name, engine, texture) {
         super(name, engine, null);
 
@@ -29,7 +29,7 @@ class ClearPostprocess extends Postprocess {
     }
 
     setup(){
-        // no setup needed for clear postprocess
+        // no setup needed for clear effect
     }
 
     render(commandEncoder, engine){
@@ -37,7 +37,7 @@ class ClearPostprocess extends Postprocess {
     }
 
     renderWithPass(passEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null, callOnRender=true){
-        // no need to set bind groups for clear postprocess
+        // no need to set bind groups for clear effect
     }
 
     onResize(engine){
@@ -46,19 +46,19 @@ class ClearPostprocess extends Postprocess {
     }
 
     _buildUniforms(){
-        // no uniforms needed for clear postprocess
+        // no uniforms needed for clear effect
     }
     _buildTextures(){
-        // no textures needed for clear postprocess
+        // no textures needed for clear effect
     }
 }
 
 
 /*
-Attachment state of [RenderPipeline "outputPostprocessShader_pipeline"] is not compatible with [RenderPassEncoder (unlabeled)].
+Attachment state of [RenderPipeline "outputEffectShader_pipeline"] is not compatible with [RenderPassEncoder (unlabeled)].
 [RenderPassEncoder (unlabeled)] expects an attachment state of                 { colorTargets: [0={format:TextureFormat::BGRA8Unorm}], sampleCount: 1 }.
-[RenderPipeline "outputPostprocessShader_pipeline"] has an attachment state of { colorTargets: [0={format:TextureFormat::BGRA8Unorm}], depthStencilFormat: TextureFormat::Depth24PlusStencil8, sampleCount: 1 }.
- - While encoding [RenderPassEncoder (unlabeled)].SetPipeline([RenderPipeline "outputPostprocessShader_pipeline"]).
+[RenderPipeline "outputEffectShader_pipeline"] has an attachment state of { colorTargets: [0={format:TextureFormat::BGRA8Unorm}], depthStencilFormat: TextureFormat::Depth24PlusStencil8, sampleCount: 1 }.
+ - While encoding [RenderPassEncoder (unlabeled)].SetPipeline([RenderPipeline "outputEffectShader_pipeline"]).
  - While finishing [CommandEncoder (unlabeled)].
 
  */

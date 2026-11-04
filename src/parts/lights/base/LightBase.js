@@ -9,7 +9,7 @@ class LightBase extends Mesh {
         this.uniformLength = 16 + (3+1) + (1+3); // matrix + ( color + intensity) + (range + padding)
 
 
-        this.postprocess = null;
+        this.effect = null;
 
         this._volumeMeshData = null;
         this._volumeBindGroup = null;
@@ -58,17 +58,17 @@ class LightBase extends Mesh {
     }
 
     setup(){
-        this.postprocess.setup();
+        this.effect.setup();
         // this._buildVolumeBindGroup();
     }
 
     set targetView(view){
-        this.postprocess.targetView = view;
+        this.effect.targetView = view;
     }
 
     set stencilView(view){
         this.volumeRenderDescriptor.depthStencilAttachment.view = view;
-        this.postprocess.stencilView = view;
+        this.effect.stencilView = view;
     }
 
     _renderVolume(commandEncoder, engine, GPUBuffers, globalBindGroup){
@@ -90,14 +90,14 @@ class LightBase extends Mesh {
             this._renderVolume(commandEncoder, engine, GPUBuffers, globalBindGroup);
         }
 
-        this.postprocess.render(commandEncoder, engine, globalBindGroup, this.uniformIndex/4);
+        this.effect.render(commandEncoder, engine, globalBindGroup, this.uniformIndex/4);
     }
 
     renderWithPass(passEncoder, engine, globalBindGroup){
-        this.postprocess.renderWithPass(passEncoder, engine, globalBindGroup, this.uniformIndex/4);
+        this.effect.renderWithPass(passEncoder, engine, globalBindGroup, this.uniformIndex/4);
     }
 
     onResize(engine){
-        this.postprocess.onResize(engine);
+        this.effect.onResize(engine);
     }
 }

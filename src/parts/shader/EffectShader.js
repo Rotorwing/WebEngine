@@ -1,4 +1,4 @@
-class PostprocessShader extends Shader {
+class EffectShader extends Shader {
     constructor(name, engine, shaderCode) {
         super(name, engine, shaderCode);
 

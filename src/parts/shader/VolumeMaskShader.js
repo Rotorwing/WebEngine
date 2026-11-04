@@ -1,4 +1,4 @@
-const volumeMaskShader = new PostprocessShader("volumeMaskShader",
+const volumeMaskShader = new EffectShader("volumeMaskShader",
 /* glsl */ `
 struct GlobalUniforms {
     viewProj: mat4x4f,

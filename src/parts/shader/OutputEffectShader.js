@@ -1,4 +1,4 @@
-const outputPostprocessShader = new PostprocessShader("outputPostprocessShader",
+const outputEffectShader = new EffectShader("outputEffectShader",
 /* glsl */ `
 
 struct VertexOutput {
@@ -36,15 +36,15 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
 // deferredCompositeShader.addUniformRequirement("GlobalUniforms", 0, Float32Array, 16);
 // deferredCompositeShader.addUniformRequirement("uniformData", 1, Float32Array, 256 * 4); // 256 vec4s
 
-outputPostprocessShader.addTextureRequirement("renderResult", 0, true);
+outputEffectShader.addTextureRequirement("renderResult", 0, true);
 
 
-outputPostprocessShader.pipelineSettings.fragment.targets = [
+outputEffectShader.pipelineSettings.fragment.targets = [
     {format: "bgra8unorm"}, // Need to get this from engine
 ];
-outputPostprocessShader.pipelineSettings.depthStencil = undefined;
+outputEffectShader.pipelineSettings.depthStencil = undefined;
 
-outputPostprocessShader.onBuildPipeline = (shader, engine)=>{
+outputEffectShader.onBuildPipeline = (shader, engine)=>{
     const device = engine.device;
 
     shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
@@ -68,4 +68,4 @@ outputPostprocessShader.onBuildPipeline = (shader, engine)=>{
 
 }
 
-ShaderStore.addShader(outputPostprocessShader);
+ShaderStore.addShader(outputEffectShader);

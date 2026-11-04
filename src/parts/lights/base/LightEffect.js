@@ -1,4 +1,4 @@
-class LightPostprocess extends Postprocess {
+class LightEffect extends Effect {
     constructor(name, engine, shader) {
         super(name, engine, shader);
 
