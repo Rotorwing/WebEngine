@@ -29,6 +29,7 @@ class TextureBase {
     }
 
     resize(newWidth, newHeight){
+        // console.log("Resizing texture", this.name, newWidth, newHeight);
         if(newWidth === this.width && newHeight === this.height){
             return;
         }
@@ -36,6 +37,13 @@ class TextureBase {
         this._config.size[0] = newWidth;
         this._config.size[1] = newHeight;
         this.build();
+    }
+
+    get name(){
+        return this.label;
+    }
+    get label(){
+        return this._config._label;
     }
 
     get view(){

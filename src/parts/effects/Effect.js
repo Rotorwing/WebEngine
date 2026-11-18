@@ -57,6 +57,9 @@ class Effect extends Material {
         // this._engine = engine;
         // this._shader = shader;
 
+        this.inputTextures = {};
+        this.outputTextures = {};
+
         this._bindGroup = null;
 
         this.renderDescriptor = {
@@ -78,7 +81,22 @@ class Effect extends Material {
         };
     }
 
-    setup(){
+    _addInputTexture(name, binding, texture=null, sampler=null, viewKey=null){
+        this.inputTextures[name] = this.addTexture(name, binding, texture, sampler, viewKey);
+    }
+
+    _addOutputTexture(name, binding, texture=null, sampler=null, viewKey=null){
+        this.outputTextures[name] = texture;
+        // this.outputTextures[name] = this.addTexture(name, binding, texture, sampler, viewKey);
+    }
+
+    setInputTexture(name, texture){
+        this.setTexture(name, texture);
+    }
+
+    setOutputTexture(name, texture){
+        // this.setTexture(name, texture);
+        this.outputTextures[name] = texture;
     }
 
     render(commandEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null){
@@ -119,6 +137,7 @@ class Effect extends Material {
     }
 
     onResize(engine){
+        this._build();
     }
 
     get bindGroup(){

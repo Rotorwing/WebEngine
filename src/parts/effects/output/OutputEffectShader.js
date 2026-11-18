@@ -36,7 +36,7 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
 // deferredCompositeShader.addUniformRequirement("GlobalUniforms", 0, Float32Array, 16);
 // deferredCompositeShader.addUniformRequirement("uniformData", 1, Float32Array, 256 * 4); // 256 vec4s
 
-outputEffectShader.addTextureRequirement("renderResult", 0, true);
+// outputEffectShader.addTextureRequirement("renderResult", 0, true);
 
 
 outputEffectShader.pipelineSettings.fragment.targets = [
@@ -48,7 +48,7 @@ outputEffectShader.onBuildPipeline = (shader, engine)=>{
     const device = engine.device;
 
     shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-        label: "Local Bind Group Layout",
+        label: "Output Bind Group Layout",
         entries: [
             {
                 binding: 0, // renderResult
@@ -59,7 +59,7 @@ outputEffectShader.onBuildPipeline = (shader, engine)=>{
     });
 
     shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "Composite Pipeline Layout",
+        label: "Output Pipeline Layout",
         bindGroupLayouts: [
             shader.localBindGroupLayout          // @group(0)
         ]

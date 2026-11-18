@@ -18,11 +18,11 @@ class EffectShader extends Shader {
                 topology: 'triangle-list',
                 cullMode: 'none',
             },
-            depthStencil: {
-                depthWriteEnabled: false,
-                depthCompare: 'always',
-                format: 'depth24plus-stencil8',
-            }
+            // depthStencil: {
+            //     depthWriteEnabled: false,
+            //     depthCompare: 'always',
+            //     format: 'depth24plus-stencil8',
+            // }
         }
     }
 }

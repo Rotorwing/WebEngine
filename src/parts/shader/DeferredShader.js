@@ -61,26 +61,22 @@ fn vs_main(input: VertexInput) -> VertexOutput {
 
 /* FRAGMENT */
 
-struct FragmentUniforms {
-    lightDirection: vec3f,
-};
-
 struct FragmentOutput {
     @location(0) deferredTarget0: vec4f,
     @location(1) deferredTarget1: vec4f,
     @location(2) deferredTarget2: vec4f,
 };
 
-@group(1) @binding(0) var<uniform> fragmentUniforms: FragmentUniforms;
+// @group(1) @binding(0) var<uniform> fragmentUniforms: FragmentUniforms;
 
+@group(1) @binding(0) var diffuseTexture: texture_2d<f32>;
 @group(1) @binding(1) var diffuseSampler: sampler;
-@group(1) @binding(2) var diffuseTexture: texture_2d<f32>;
 
+@group(1) @binding(2) var normalTexture: texture_2d<f32>;
 @group(1) @binding(3) var normalSampler: sampler;
-@group(1) @binding(4) var normalTexture: texture_2d<f32>;
 
+@group(1) @binding(4) var roughnessTexture: texture_2d<f32>;
 @group(1) @binding(5) var roughnessSampler: sampler;
-@group(1) @binding(6) var roughnessTexture: texture_2d<f32>;
 
 fn cotangent_frame(normal: vec3f, position: vec3f, uv: vec2f, tangentSpaceParams: vec2f) -> mat3x3f {
     // Compute the partial derivatives of the position and UV coordinates
@@ -125,12 +121,12 @@ fn fs_main(input: VertexOutput) -> FragmentOutput {
     let blendedNormal = normalValue;
     normalW = perturbNormalBase(TBN, blendedNormal, normalStrength);
 
-    var l = dot(normalW, fragmentUniforms.lightDirection) * 0.5 + 0.5;
+    // var l = dot(normalW, fragmentUniforms.lightDirection) * 0.5 + 0.5;
 
-    var litDiffuse = diffuseValue * l;
+    // var litDiffuse = diffuseValue * l;
 
     return FragmentOutput(
-        vec4f(litDiffuse, roughnessValue),
+        vec4f(diffuseValue, roughnessValue),
         vec4f(normalW, 1.0),
         vec4f(0.0, metalnessValue, 0.0, 1.0)
     );
@@ -140,10 +136,10 @@ fn fs_main(input: VertexOutput) -> FragmentOutput {
 // deferredShader.addUniformRequirement("GlobalUniforms", 0, Float32Array, 16);
 // deferredShader.addUniformRequirement("uniformData", 1, Float32Array, 256 * 4); // 256 vec4s
 
-deferredShader.addUniformRequirement("fragmentUniforms", 0, Float32Array, 3);
-deferredShader.addTextureRequirement("diffuseTexture", 1);
-deferredShader.addTextureRequirement("normalTexture", 3);
-deferredShader.addTextureRequirement("roughnessTexture", 5);
+// deferredShader.addUniformRequirement("fragmentUniforms", 0, Float32Array, 3);
+// deferredShader.addTextureRequirement("diffuseTexture", 1);
+// deferredShader.addTextureRequirement("normalTexture", 3);
+// deferredShader.addTextureRequirement("roughnessTexture", 5);
 // deferredShader.addTextureRequirement("occlusionTexture", 7);
 // deferredShader.addTextureRequirement("emissiveTexture", 9);
 
@@ -159,10 +155,15 @@ deferredShader.onBuildPipeline = (shader, engine)=>{
     shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(1)
         label: "Local Bind Group Layout",
         entries: [
+            // {
+            //     binding: 0, // fragmentUniforms
+            //     visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+            //     buffer: { type: "uniform" }
+            // },
             {
-                binding: 0, // fragmentUniforms
-                visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-                buffer: { type: "uniform" }
+                binding: 0, // diffuseTexture
+                visibility: GPUShaderStage.FRAGMENT,
+                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
             },
             {
                 binding: 1, // diffuseSampler
@@ -170,7 +171,7 @@ deferredShader.onBuildPipeline = (shader, engine)=>{
                 sampler: { type: "filtering" }
             },
             {
-                binding: 2, // diffuseTexture
+                binding: 2, // normalTexture
                 visibility: GPUShaderStage.FRAGMENT,
                 texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
             },
@@ -180,7 +181,7 @@ deferredShader.onBuildPipeline = (shader, engine)=>{
                 sampler: { type: "filtering" }
             },
             {
-                binding: 4, // normalTexture
+                binding: 4, // roughnessTexture
                 visibility: GPUShaderStage.FRAGMENT,
                 texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
             },
@@ -189,11 +190,6 @@ deferredShader.onBuildPipeline = (shader, engine)=>{
                 visibility: GPUShaderStage.FRAGMENT,
                 sampler: { type: "filtering" }
             },
-            {
-                binding: 6, // roughnessTexture
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            }
         ]
     });
 
@@ -202,7 +198,7 @@ deferredShader.onBuildPipeline = (shader, engine)=>{
     shader.pipelineSettings.layout = device.createPipelineLayout({
         label: "Deferred Pipeline Layout",
         bindGroupLayouts: [
-            WebEngine.globalBindGroupLayout,     // @group(0)
+            WebEngine.sceneBindGroupLayout,     // @group(0)
             shader.localBindGroupLayout          // @group(1)
         ]
     });

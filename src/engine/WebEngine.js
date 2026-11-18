@@ -1,12 +1,20 @@
 class WebEngine {
 
-    static globalBindGroupLayout = null;
+    static sceneBindGroupLayout = null;
+    static DEFERRED_TARGET_0 = 0;
+    static DEFERRED_TARGET_1 = 1;
+    static DEFERRED_TARGET_2 = 2;
+    static DEFERRED_TARGET_D = 3;
+    static EFFECT_PING = 4;
+    static EFFECT_PONG = 5;
 
     constructor (canvas){
         this._canvas = canvas;
         this._adapter = undefined;
         this._device = undefined;
         this._context = undefined;
+
+        this.renderScale = 1.0;//0.25;
 
         // this._initWebGPU();
         // this._setupCanvas();
@@ -20,12 +28,16 @@ class WebEngine {
         this.vertexBufferSize = 20*1024; // 20KB  // 1024 * 1024; // 1MB
         this.objectDataStorageBufferSize = 20*1024; // 20KB  // 1024 * 1024; // 1MB
         this.objectDataStorageBufferBlockSize = 24; // must be multiple of 4
-
-        this.buffersGPU = {};
-        this.buffersPackers = {};
-        this.debugMemoryBuffers = {};
-        this.globalUniformBuffer = null;
         this.globalUniformBufferSize = 32 * Float32Array.BYTES_PER_ELEMENT; // 32 floats for global uniforms
+
+        this.GPUBuffers = {};
+        this.debugInfo = {
+            debugMemoryBuffers: {},
+            meshDraws: 0,
+            meshCount: 0,
+            lightDraws: 0,
+            lightCount: 0,
+        }
         // this._setupBuffers();
 
         this.deferredRenderTargets = [];
@@ -78,13 +90,13 @@ class WebEngine {
             },
         };
 
-        this.globalBindGroup = null;
+        this.sceneBindGroup = null;
 
         this.lights = [];
         this.renderProcesses = {
             "clearLightTarget": null,
         };
-        this.effects = [new OutputEffect("output",this, ShaderStore.shaders['outputEffectShader'])];//new DeferredCompositeEffect("deferredComposite",this, ShaderStore.shaders['deferredCompositeShader'])];
+        this.effects = [];//new DeferredCompositeEffect("deferredComposite",this, ShaderStore.shaders['deferredCompositeShader'])];
 
         this._lastDrawTime = performance.now();
         this._frameTimes = [];
@@ -100,12 +112,12 @@ class WebEngine {
         this._setupCanvas();
         this._setupBuffers();
 
-        this._canvas.width = this._canvas.clientWidth;
-        this._canvas.height = this._canvas.clientHeight;
+        this._canvas.width = this._canvas.clientWidth * this.renderScale;
+        this._canvas.height = this._canvas.clientHeight * this.renderScale;
 
         this._setupRenderTargets();
 
-        this._setupGlobalBindGroup();
+        this._setupSceneBindGroup();
 
         // this.outputDepthTargetView = this.outputDepthTarget.texture.createView();
         ShaderStore.loadAllShaders(this);
@@ -166,6 +178,13 @@ class WebEngine {
 
         window.addEventListener('resize', () => this._onCanvasResize());
     }
+    
+    renderWidth(){
+        return this._canvas.width
+    }
+    renderHeight(){
+        return this._canvas.height;
+    }
 
     _onCanvasResize(){
         if(this.resizeTimeout !== null){
@@ -173,11 +192,11 @@ class WebEngine {
         }
 
         this.resizeTimeout = window.setTimeout((() => {
-            this._canvas.width = this._canvas.clientWidth;
-            this._canvas.height = this._canvas.clientHeight;
+            this._canvas.width = this._canvas.clientWidth * this.renderScale;
+            this._canvas.height = this._canvas.clientHeight * this.renderScale;
 
             for(const renderTarget of this.deferredRenderTargets){
-                renderTarget.resize(this._canvas.width, this._canvas.height);
+                renderTarget.resize(this.renderWidth(), this.renderHeight());
             }
 
             this._updateRenderTargetViews();
@@ -189,7 +208,14 @@ class WebEngine {
             }
             for(let light of this.lights){
                 light.effect.onResize(this);
+                light.targetView = this.deferredRenderTargets[WebEngine.EFFECT_PING].view;
+                light.stencilView = this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D].view;
             }
+
+            for (let process in this.renderProcesses) {
+                this.renderProcesses[process].onResize(this);
+            }
+
             window.clearTimeout(this.resizeTimeout);
             window.setTimeout((() => { this.resizeFreeze = false; }).bind(this), 10);
         }).bind(this), 200);
@@ -205,38 +231,35 @@ class WebEngine {
         this._addBuffer('indices', this.vertexBufferSize, Uint16Array, GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST);
         this._addBuffer('uniforms', this.objectDataStorageBufferSize, Float32Array, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
 
+        this.GPUBuffers['sceneUniforms'] = new StandardBuffer('sceneUniforms', this._device, this.globalUniformBufferSize, Float32Array, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+
         // this.objectDataStorageBufferBlockSize = Math.max(64, this._device.limits.minStorageBufferOffsetAlignment);
-    
-        this.globalUniformBuffer = this._device.createBuffer({
-            label: `Global Uniform Buffer`,
-            size: Math.max(128, this.globalUniformBufferSize),
-            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-        });
     }
 
     _setupRenderTargets(){
-        this.deferredRenderTargets = [
-            new RenderTexture("deferredTarget0", {width: this._canvas.width, height: this._canvas.height}, 'rgba8unorm', this),
-            new RenderTexture("deferredTarget1", {width: this._canvas.width, height: this._canvas.height}, 'rgba16float', this),
-            new RenderTexture("deferredTarget2", {width: this._canvas.width, height: this._canvas.height}, 'rgba8unorm', this),
-            new DepthTexture("deferredTargetD", {width: this._canvas.width, height: this._canvas.height}, this),
+        // this.deferredRenderTargets = [
+        this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_0] = new RenderTexture("deferredTarget0", {width: this.renderWidth(), height: this.renderHeight()}, 'rgba8unorm', this),
+        this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_1] = new RenderTexture("deferredTarget1", {width: this.renderWidth(), height: this.renderHeight()}, 'rgba16float', this),
+        this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_2] = new RenderTexture("deferredTarget2", {width: this.renderWidth(), height: this.renderHeight()}, 'rgba8unorm', this),
+        this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D] = new DepthTexture("deferredTargetD", {width: this.renderWidth(), height: this.renderHeight()}, this),
 
-            new RenderTexture("renderResult", {width: this._canvas.width, height: this._canvas.height}, 'rgba16float', this),
-        ]
+        this.deferredRenderTargets[WebEngine.EFFECT_PING] = new RenderTexture("effectPing", {width: this.renderWidth(), height: this.renderHeight()}, 'rgba16float', this),
+        this.deferredRenderTargets[WebEngine.EFFECT_PONG] = new RenderTexture("effectPong", {width: this.renderWidth(), height: this.renderHeight()}, 'rgba16float', this),
+        // ]
 
         this._updateRenderTargetViews();
     }
 
     _updateRenderTargetViews(){
-        this.deferredRenderDescriptor.colorAttachments[0].view = this.deferredRenderTargets[0].view;
-        this.deferredRenderDescriptor.colorAttachments[1].view = this.deferredRenderTargets[1].view;
-        this.deferredRenderDescriptor.colorAttachments[2].view = this.deferredRenderTargets[2].view;
-        this.deferredRenderDescriptor.depthStencilAttachment.view = this.deferredRenderTargets[3].view;
+        this.deferredRenderDescriptor.colorAttachments[0].view = this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_0].view;
+        this.deferredRenderDescriptor.colorAttachments[1].view = this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_1].view;
+        this.deferredRenderDescriptor.colorAttachments[2].view = this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_2].view;
+        this.deferredRenderDescriptor.depthStencilAttachment.view = this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D].view;
     }
 
-    _setupGlobalBindGroup(){
-        if(!WebEngine.globalBindGroupLayout){
-            WebEngine.globalBindGroupLayout = this._device.createBindGroupLayout({
+    _setupSceneBindGroup(){
+        if(!WebEngine.sceneBindGroupLayout){
+            WebEngine.sceneBindGroupLayout = this._device.createBindGroupLayout({
                 label: "Global Bind Group Layout",
                 entries: [
                     {
@@ -253,23 +276,23 @@ class WebEngine {
             });
         }
 
-        this.globalBindGroup = this._device.createBindGroup({
-            layout: WebEngine.globalBindGroupLayout,
+        this.sceneBindGroup = this._device.createBindGroup({
+            layout: WebEngine.sceneBindGroupLayout,
             entries: [
                 {
                     binding: 0,
-                    resource: { buffer: this.globalUniformBuffer }
+                    resource: { buffer: this.GPUBuffers['sceneUniforms'].buffer }
                 },
                 {
                     binding: 1,
-                    resource: { buffer: this.buffersGPU.uniforms }
+                    resource: { buffer: this.GPUBuffers['uniforms'].buffer }
                 }
             ]
         });
     }
 
     _setupRenderProcesses(){
-        this.renderProcesses["clearLightTarget"] = new ClearEffect("clearLightTarget", this, this.deferredRenderTargets[4]);
+        this.renderProcesses["clearLightTarget"] = new ClearEffect("clearLightTarget", this, this.deferredRenderTargets[WebEngine.EFFECT_PING]);
     }
 
     _setupEffects(){
@@ -278,28 +301,28 @@ class WebEngine {
         for(const effect of this.effects){
             effect.setup();
         }
+
+        const smaaEffect = new SMAAEffect("smaa", this, ShaderStore.shaders['SMAAEffectShader']);
+        smaaEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PING], this.deferredRenderTargets[WebEngine.EFFECT_PONG]);
+        this.effects.push(smaaEffect);
+
+        const outputEffect = new OutputEffect("output",this, ShaderStore.shaders['outputEffectShader'])
+        outputEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PONG]);
+        this.effects.push(outputEffect);
     }
 
     _setupLights(){
+        console.log("Setting up lights", this.deferredRenderTargets);
         for(const light of this.lights){
             light.setup();
         }
     }
 
     _addBuffer(name, size, Type, usage){
-        const buffer = this._device.createBuffer({
-            label: `Buffer: ${name}`,
-            size: size * Type.BYTES_PER_ELEMENT,
-            usage: usage,
-            mappedAtCreation: false,
-        });
-        // const arrayBuffer = buffer.getMappedRange();
-        // const typedArray = new Type(arrayBuffer);
-        // buffer.unmap();
-        
-        this.buffersGPU[name] = buffer;
-        this.buffersPackers[name] = new MemoryAutopacker(size);
-        this.debugMemoryBuffers[name] = new DebugMemoryBuffer(name, size);
+        this.GPUBuffers[name] = new AutopackBuffer(name, this._device, size, Type, usage);
+        const debug = new DebugMemoryBuffer(name, size);
+        this.GPUBuffers[name].debugger = debug;
+        this.debugInfo.debugMemoryBuffers[name] = debug;
     }
 
     get presentationFormat(){
@@ -332,9 +355,7 @@ class WebEngine {
     }
 
     _writeToBuffer(name, data, offset = 0){
-        const buffer = this.buffersGPU[name];
-        
-        this._device.queue.writeBuffer(buffer, offset*data.BYTES_PER_ELEMENT, data);//, data.byteOffset, data.byteLength);
+        this.GPUBuffers[name].write(data, offset);
     }
 
     addMesh(mesh){
@@ -366,8 +387,8 @@ class WebEngine {
         if(!this.getMeshDataLoaded(light.meshData)){
             this.addMeshData(light.meshData);
         }
-        light.targetView = this.deferredRenderTargets[4].view;
-        light.stencilView = this.deferredRenderTargets[3].view;
+        light.targetView = this.deferredRenderTargets[WebEngine.EFFECT_PING].view;
+        light.stencilView = this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D].view;
         this.lights.push(light);
     }
 
@@ -399,10 +420,10 @@ class WebEngine {
         const normals = meshData._normals;
         const uvs = meshData._uvs;
 
-        const positionIndex = this.buffersPackers.positions.allocate(Math.max(128, positions.length));
-        const normalIndex = normals ? this.buffersPackers.normals.allocate(Math.max(128, normals.length)) : null;
-        const uvIndex = uvs ? this.buffersPackers.uvs.allocate(Math.max(128, uvs.length)) : null;
-        const indexIndex = this.buffersPackers.indices.allocate(Math.max(128, indices.length));
+        const positionIndex = this.GPUBuffers.positions.allocate(Math.max(128, positions.length), meshData.name);
+        const normalIndex = normals ? this.GPUBuffers.normals.allocate(Math.max(128, normals.length), meshData.name) : null;
+        const uvIndex = uvs ? this.GPUBuffers.uvs.allocate(Math.max(128, uvs.length), meshData.name) : null;
+        const indexIndex = this.GPUBuffers.indices.allocate(Math.max(128, indices.length), meshData.name);
 
         if(positionIndex == -1 || indexIndex == -1 || (normals && normalIndex == -1) || (uvs && uvIndex == -1)){
             throw new Error("Not enough space in buffer to allocate mesh data.");
@@ -411,22 +432,18 @@ class WebEngine {
         console.log(`Adding mesh data: ${meshData.name}. Position index: ${positionIndex}, position Length: ${positions.length}`);
         this._writeToBuffer('positions', positions, positionIndex);
         meshData.indexes.positions = positionIndex;
-        this.debugMemoryBuffers.positions.allocate(meshData.name, positionIndex, positionIndex+positions.length);
 
         if(normals){
             this._writeToBuffer('normals', normals, normalIndex);
             meshData.indexes.normals = normalIndex;
-            this.debugMemoryBuffers.normals.allocate(meshData.name, normalIndex, normalIndex+normals.length);
         }
         if(uvs){
             this._writeToBuffer('uvs', uvs, uvIndex);
             meshData.indexes.uvs = uvIndex;
-            this.debugMemoryBuffers.uvs.allocate(meshData.name, uvIndex, uvIndex+uvs.length);
         }
 
         this._writeToBuffer('indices', indices, indexIndex);
         meshData.indexes.indices = indexIndex;
-        this.debugMemoryBuffers.indices.allocate(meshData.name, indexIndex, indexIndex+indices.length);
 
         console.log(`Mesh ${meshData.name} added. Position index: ${positionIndex}, Normal index: ${normalIndex}, UV index: ${uvIndex}, Index index: ${indexIndex}`);
         
@@ -442,48 +459,25 @@ class WebEngine {
             const normals = meshData._normals;
             const uvs = meshData._uvs;
 
-            this.buffersPackers.positions.free(meshData.indexes.positions, positions.length);
-            this.debugMemoryBuffers.positions.free(meshData.name);
+            this.GPUBuffers.positions.deallocate(meshData.indexes.positions, positions.length);
             if(normals){
-                this.buffersPackers.normals.free(meshData.indexes.normals, normals.length);
-                this.debugMemoryBuffers.normals.free(meshData.name);
+                this.GPUBuffers.normals.deallocate(meshData.indexes.normals, normals.length);
             }
             if(uvs){
-                this.buffersPackers.uvs.free(meshData.indexes.uvs, uvs.length);
-                this.debugMemoryBuffers.uvs.free(meshData.name);
+                this.GPUBuffers.uvs.deallocate(meshData.indexes.uvs, uvs.length);
             }
-            this.buffersPackers.indices.free(meshData.indexes.indices, indices.length);
-            this.debugMemoryBuffers.indices.free(meshData.name);
-        }
-    }
-
-    updateBuffers(){
-        for(const name in this.buffersGPU){
-            const gpuBuffer = this.buffersGPU[name];
-            const cpuBuffer = this.buffersPackers[name];
-
-            const arrayBuffer = gpuBuffer.getMappedRange();
-            const typedArray = new cpuBuffer.array.constructor(arrayBuffer);
-            typedArray.set(cpuBuffer.array);
-            gpuBuffer.unmap();
+            this.GPUBuffers.indices.deallocate(meshData.indexes.indices, indices.length);
         }
     }
 
     _allocateDataBuffer(name, length=0){
         const size = length || this.objectDataStorageBufferBlockSize;
-        const index = this.buffersPackers.uniforms.allocate(size);
-        if(index == -1){
-            this._enlargeObjectDataStorageBuffer();
-            return this._allocateDataBuffer(name, length); // Retry allocation after enlarging the buffer
-        }
-        this.debugMemoryBuffers.uniforms.allocate(name, index, index + size);
-        return index;
+        return this.GPUBuffers.uniforms.allocate(size, name);
     }
 
     _deallocateDataBuffer(index, length=0){
         const size = length || this.objectDataStorageBufferBlockSize;
-        this.buffersPackers.uniforms.free(index, size);
-        this.debugMemoryBuffers.uniforms.freeByIndex(index);
+        return this.GPUBuffers.uniforms.deallocate(index, size);
     }
 
     _writeMeshTransformToDataBuffer(mesh){
@@ -494,14 +488,14 @@ class WebEngine {
         glMatrix.mat4.transpose(worldNormal, worldNormal);
         // last row of world matrix is always just [0,0,0,1], and normal matrix is 3x3 anyway
         // const data = new Float32Array([...world.subarray(0, 12), ...worldNormal.subarray(0, 12)]);
-        const data = new Float32Array([...world, ...worldNormal.subarray(0, 12)]);
-        this._writeToBuffer('uniforms', data, index);
+        // const data = new Float32Array([...world, ...worldNormal.subarray(0, 12)]);
+        this._writeToBuffer('uniforms', [...world, ...worldNormal.subarray(0, 12)], index);
     }
 
     _writeLightTransformToDataBuffer(light){
         const index = light.uniformIndex;
-        const data = new Float32Array(light.getUniformBuffer());
-        this._writeToBuffer('uniforms', data, index);
+        // const data = new Float32Array(light.getUniformBuffer());
+        this._writeToBuffer('uniforms', light.getUniformBuffer(), index);
     }
 
     createPipeline(label, configuration){
@@ -530,10 +524,18 @@ class WebEngine {
         const passEncoder = commandEncoder.beginRenderPass(renderPassDescriptor);
 
 
-        this._bindGlobalData(passEncoder);
+        this._bindSceneData(passEncoder);
+
+        this.debugInfo.meshCount = this.meshes.length;
+        this.debugInfo.meshDraws = 0;
         for(const mesh of this.meshes){
+            if(this._shouldCull(mesh)){
+                continue;
+            }
+            this.debugInfo.meshDraws ++;
             this._renderMesh(mesh, passEncoder);
         }
+        // console.log(`Drew: ${drawn}/${this.meshes.length}`);
 
         passEncoder.end();
 
@@ -567,11 +569,21 @@ class WebEngine {
         const worldInverse = this._camera.getInverseViewProjectionMatrix();
         globalUniformData.set(worldInverse, 16); 
 
-        this._device.queue.writeBuffer(this.globalUniformBuffer, 0, globalUniformData);
+        // this._device.queue.writeBuffer(this.globalUniformBuffer, 0, globalUniformData);
+        this.GPUBuffers['sceneUniforms'].write(globalUniformData, 0);
     }
-    _bindGlobalData(passEncoder){
+
+    _bindSceneData(passEncoder){
         // Bind the global data buffer to the pipeline
-        passEncoder.setBindGroup(0, this.globalBindGroup);
+        passEncoder.setBindGroup(0, this.sceneBindGroup);
+    }
+
+    _shouldCull(mesh){
+        const frustum = this.camera.frustum;
+        const bounds = mesh.bounds;
+        if(!bounds){ return false; }
+        const intersects = BoundingIntersections.FrustumIntersection(bounds, frustum);
+        return !intersects; // If the mesh intersects the frustum, it should not be rendered
     }
 
     _renderMesh(mesh, passEncoder){
@@ -584,22 +596,22 @@ class WebEngine {
         // mesh.dirtyTransform();
         this._writeMeshTransformToDataBuffer(mesh);
 
-        material.updateUniforms();
+        // material.updateUniforms();
         // material._buildBindGroup();
         
 
         passEncoder.setBindGroup(1, material.bindGroup);
         // Set vertex buffers
-        passEncoder.setVertexBuffer(0, this.buffersGPU.positions, mesh.meshData.indexes.positions * Float32Array.BYTES_PER_ELEMENT);
+        passEncoder.setVertexBuffer(0, this.GPUBuffers['positions'].buffer, mesh.meshData.indexes.positions * Float32Array.BYTES_PER_ELEMENT);
         if(mesh.meshData._normals){
-            passEncoder.setVertexBuffer(1, this.buffersGPU.normals, mesh.meshData.indexes.normals * Float32Array.BYTES_PER_ELEMENT);
+            passEncoder.setVertexBuffer(1, this.GPUBuffers['normals'].buffer, mesh.meshData.indexes.normals * Float32Array.BYTES_PER_ELEMENT);
         }
         if(mesh.meshData._uvs){
-            passEncoder.setVertexBuffer(2, this.buffersGPU.uvs, mesh.meshData.indexes.uvs * Float32Array.BYTES_PER_ELEMENT);
+            passEncoder.setVertexBuffer(2, this.GPUBuffers['uvs'].buffer, mesh.meshData.indexes.uvs * Float32Array.BYTES_PER_ELEMENT);
         }
 
         // Set index buffer
-        passEncoder.setIndexBuffer(this.buffersGPU.indices, 'uint16', mesh.meshData.indexes.indices * Uint16Array.BYTES_PER_ELEMENT);
+        passEncoder.setIndexBuffer(this.GPUBuffers['indices'].buffer, 'uint16', mesh.meshData.indexes.indices * Uint16Array.BYTES_PER_ELEMENT);
 
         // Draw the mesh
         // passEncoder.drawIndexed(mesh.meshData._indices.length);
@@ -622,11 +634,14 @@ class WebEngine {
         //     ]
         // }
         // );
+        this.debugInfo.lightCount = this.lights.length;
+        this.debugInfo.lightDraws = 0;
         for(const light of this.lights){
             // light.effect.updateUniforms();
             this._writeLightTransformToDataBuffer(light);
             // light.renderWithPass(passEncoder, this, this.globalBindGroup);
-            light.render(commandEncoder, this, this.buffersGPU, this.globalBindGroup);
+            light.render(commandEncoder, this, this.sceneBindGroup);
+            this.debugInfo.lightDraws ++;
         }
         // passEncoder.end();
     }
@@ -634,7 +649,7 @@ class WebEngine {
     _renderEffects(commandEncoder){
 
         for(const effect of this.effects){
-            effect.render(commandEncoder, this, this.globalBindGroup);
+            effect.render(commandEncoder, this, this.sceneBindGroup);
             // effect.onRender(this);
             
             // const passEncoder = commandEncoder.beginRenderPass(effect.renderDescriptor);

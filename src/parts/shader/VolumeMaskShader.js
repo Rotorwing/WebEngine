@@ -79,7 +79,7 @@ volumeMaskShader.onBuildPipeline = (shader, engine)=>{
     shader.pipelineSettings.layout = device.createPipelineLayout({
         label: "Volume Mask Pipeline Layout",
         bindGroupLayouts: [
-            WebEngine.globalBindGroupLayout,     // @group(0)
+            WebEngine.sceneBindGroupLayout,     // @group(0)
         ]
     });
 }

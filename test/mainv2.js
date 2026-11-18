@@ -11,6 +11,7 @@ engine.camera = new OrbitCamera("orbitCamera", glMatrix.vec3.fromValues(0, 0, 0)
 engine.camera.bindMouseEvents(canvas);
 
 await engine.setup();
+await SMAAEffect.loadTextures(engine);
 
 const glbNodes = await GLBLoader.loadBase64Async(window.demoMeshv2Glb, engine);
 for (const node of glbNodes) {
@@ -32,23 +33,25 @@ tex.setData(texData, 4);
 
 boxMaterial = new StandardDeferredMaterial("boxMaterial", engine);
 boxMaterial.setDiffuseTexture(tex);
-boxMaterial.build();
+boxMaterial.update();
 
 box = new Box("box", engine, 1, 1, 1, boxMaterial);
 box.position = glMatrix.vec3.fromValues(-0.5, 0, -0.1);
-box2 = new Box("box2", engine, 1, 1, 1, boxMaterial);
-engine.addMesh(box);
+// box2 = new Box("box2", engine, 1, 1, 1, boxMaterial);
+// engine.addMesh(box);
 
 // sphere = new Icosphere("sphere", engine, 1, 3, boxMaterial);
 // sphere.position = glMatrix.vec3.fromValues(0.5, 1, 0.1);
 // engine.addMesh(sphere);
 
 
-for (let i = 0; i < 10; i++) {
-  let box2 = new Mesh("box2", engine, box.meshData, boxMaterial);
-  box2.position = glMatrix.vec3.fromValues(Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3);
+for (let i = 0; i < 500; i++) {
+  let box2 = new Mesh("box"+(i+3), engine, box.meshData, boxMaterial);
+  // box2.position = glMatrix.vec3.fromValues(Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3);
+  box2.position = glMatrix.vec3.fromValues(Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4);
   box2.rotation = glMatrix.quat.fromEuler(glMatrix.quat.create(), Math.random() * 360, Math.random() * 360, Math.random() * 360);
-  box2.scale = glMatrix.vec3.fromValues(Math.random() + 0.4, Math.random() + 0.4, Math.random() + 0.4);
+  //box2.scale = glMatrix.vec3.fromValues(Math.random() + 0.4, Math.random() + 0.4, Math.random() + 0.4);
+  box2.scale = glMatrix.vec3.fromValues(Math.random()*0.3 + 0.15, Math.random()*0.3 + 0.15, Math.random()*0.3 + 0.15);
   // box2.dirtyTransform();
   engine.addMesh(box2);
 }
@@ -70,7 +73,7 @@ engine.addLight(light);
 
 colored = [];
 for (let i = 0; i < 5; i++) {
-  let light2 = new PointLight("pointLight2", engine, {intensity: 0.5, color: [Math.random(), Math.random(), Math.random()], range: 3.0});
+  let light2 = new PointLight("pointLight"+(i+1), engine, {intensity: 0.8, color: [Math.random(), Math.random(), Math.random()], range: 3.0});
   light2.position = glMatrix.vec3.fromValues(1.5, 0, 1.0);
   light2.setup();
   engine.addLight(light2);
@@ -80,22 +83,25 @@ for (let i = 0; i < 5; i++) {
 debugPanel = new DebugPanel(document.body);
 performanceSection = debugPanel.addSection(new DebugSection("Performance"));
 performanceSection.addItem(new DebugNumber("FPS", () => engine.getFPS().toFixed(2)));
+performanceSection.addItem(new DebugNumber("Mesh Draws", () => {return engine.debugInfo.meshDraws+"/"+engine.debugInfo.meshCount}));
+performanceSection.addItem(new DebugNumber("Light Draws", () => {return engine.debugInfo.lightDraws+"/"+engine.debugInfo.lightCount}));
 
 memorySection = debugPanel.addSection(new DebugSection("Memory"));
-memorySection.addItem(engine.debugMemoryBuffers.positions);
-memorySection.addItem(engine.debugMemoryBuffers.normals);
-memorySection.addItem(engine.debugMemoryBuffers.uvs);
-memorySection.addItem(engine.debugMemoryBuffers.indices);
-memorySection.addItem(engine.debugMemoryBuffers.uniforms);
+memorySection.addItem(engine.debugInfo.debugMemoryBuffers.normals);
+memorySection.addItem(engine.debugInfo.debugMemoryBuffers.positions);
+memorySection.addItem(engine.debugInfo.debugMemoryBuffers.uvs);
+memorySection.addItem(engine.debugInfo.debugMemoryBuffers.indices);
+memorySection.addItem(engine.debugInfo.debugMemoryBuffers.uniforms);
 
+const lightRange = 5;
 function render() {
     const time = performance.now() / 1000;
 
-    light.position = glMatrix.vec3.fromValues(Math.sin(time*0.7) * 3, Math.cos(time*1.3) * 3, Math.cos(time) * 3);
+    light.position = glMatrix.vec3.fromValues(Math.sin(time*0.7) * lightRange, Math.cos(time*1.3) * lightRange, Math.cos(time) * lightRange);
 
     for (let i = 0; i < colored.length; i++) {
         const light2 = colored[i];
-        light2.position = glMatrix.vec3.fromValues(Math.sin(time*0.7 + i) * 3, Math.cos(time*1.3 + i) * 3, Math.cos(time + i) * 3);
+        light2.position = glMatrix.vec3.fromValues(Math.sin(time*0.7 + i) * lightRange, Math.cos(time*1.3 + i) * lightRange, Math.cos(time + i) * lightRange);
     }
     
 

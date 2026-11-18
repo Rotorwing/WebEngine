@@ -4,8 +4,8 @@ class Shader {
         this._code = code;
         this._pipeline = null;
 
-        this.uniformRequirements = {};
-        this.textureRequirements = {};
+        // this.uniformRequirements = {};
+        // this.textureRequirements = {};
 
         this.dirty = true;
 
@@ -59,13 +59,13 @@ class Shader {
         this.onBuildPipeline = (shader, engine)=>{};
     }
 
-    addUniformRequirement(name, binding, Type, length){
-        this.uniformRequirements[name] = new ShaderUniformRequirement(binding, Type, length);
-    }
+    // addUniformRequirement(name, binding, Type, length){
+    //     this.uniformRequirements[name] = new ShaderUniformRequirement(binding, Type, length);
+    // }
 
-    addTextureRequirement(name, binding, noSampler = false){
-        this.textureRequirements[name] = new ShaderTextureRequirement(binding, noSampler);
-    }
+    // addTextureRequirement(name, binding, noSampler = false){
+    //     this.textureRequirements[name] = new ShaderTextureRequirement(binding, noSampler);
+    // }
 
     set code(code){
         this._code = code;

@@ -98,7 +98,9 @@ class GLBLoader {
                 const byteOffset = bufferViewData.byteOffset + (accessorJson.byteOffset || 0);
                 const elementCount = accessorJson.count * GLBLoader.getNumComponents(accessorJson.type);
                 const typedArray = new componentType(bufferViewData.buffer, byteOffset, elementCount);
-                accessors.push(typedArray);
+                
+                accessorJson.bufferViewData = typedArray;
+                accessors.push(accessorJson);
             }
             resolve(accessors);
         });
@@ -125,7 +127,7 @@ class GLBLoader {
             const materialJson = json.materials[i];
             promises.push(new Promise((resolve, reject) => {
                 const material = GLBLoader.buildMaterial(materialJson, images, engine);
-                material.build();
+                // material.build();
                 resolve(material);
             }));
         }
@@ -149,6 +151,8 @@ class GLBLoader {
             pbr.baseColorFactor && material.setDiffuseFactor(pbr.baseColorFactor);
             pbr.metallicFactor !== undefined && material.setMetalnessFactor(pbr.metallicFactor);
             pbr.roughnessFactor !== undefined && material.setRoughnessFactor(pbr.roughnessFactor);
+
+            material.update();
         }
         return material;
     }
@@ -185,11 +189,17 @@ class GLBLoader {
             // console.log("uvsAccessor:", uvsAccessor);
             // console.log("indicesAccessor:", indicesAccessor);
 
-            meshData._positions = positionsAccessor;
-            meshData._normals = normalsAccessor;
-            meshData._uvs = uvsAccessor;
-            meshData._indices = indicesAccessor;
-            
+            meshData._positions = positionsAccessor.bufferViewData;
+            meshData._normals = normalsAccessor.bufferViewData;
+            meshData._uvs = uvsAccessor.bufferViewData;
+            meshData._indices = indicesAccessor.bufferViewData;
+
+            meshData.bounds = new BoundingBox(
+                glMatrix.vec3.fromValues(...positionsAccessor.min),
+                glMatrix.vec3.fromValues(...positionsAccessor.max)
+            )
+            meshData.bounds = BoundingSphere.fromBounds(meshData.bounds); // TODO: Remove once BB is implemented
+
             meshData.glbMaterialIndex = primitive.material;
         // }
         return meshData;

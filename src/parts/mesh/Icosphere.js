@@ -19,6 +19,8 @@ class IcosphereData extends MeshData{
         this._scaleVertices();
         this._buildArrays();
 
+        this.bounds = new BoundingSphere(glMatrix.vec3.create(), this.radius);
+
     }
 
     _generateIcosahedron(){
@@ -92,7 +94,7 @@ class IcosphereData extends MeshData{
     _subdivideStep(){
         const indicesTmp = [...this._indicesTmp];
         for(let i = 0; i < this._indicesTmp.length; i += 3){
-            console.log("subdividing triangle", i / 3, "of", this._indicesTmp.length / 3);
+            // console.log("subdividing triangle", i / 3, "of", this._indicesTmp.length / 3);
             const i0 = indicesTmp[i];
             const i1 = indicesTmp[i + 1];
             const i2 = indicesTmp[i + 2];

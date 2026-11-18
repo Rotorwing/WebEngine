@@ -5,6 +5,13 @@ class Camera extends TransformNode {
         this._near = 0.1;
         this._far = 1000;
         this._aspect = 1.0;
+
+        this._updateFrustum();
+    }
+
+    _updateFrustum() {
+        this.frustum = Frustum.fromScreen(this._fov, this._near, this._far, this._aspect);
+        this.frustum.parent = this;
     }
 
     get fov() {
@@ -13,6 +20,7 @@ class Camera extends TransformNode {
 
     set fov(value) {
         this._fov = value;
+        this._updateFrustum();
     }
 
     get near() {
@@ -21,6 +29,7 @@ class Camera extends TransformNode {
 
     set near(value) {
         this._near = value;
+        this._updateFrustum();
     }
 
     get far() {
@@ -29,6 +38,7 @@ class Camera extends TransformNode {
 
     set far(value) {
         this._far = value;
+        this._updateFrustum();
     }
     get aspect() {
         return this._aspect;
@@ -36,6 +46,13 @@ class Camera extends TransformNode {
 
     set aspect(value) {
         this._aspect = value;
+        this._updateFrustum();
+    }
+
+    get forward(){
+        const out = glMatrix.vec3.create();
+        glMatrix.vec3.transformMat4(glMatrix.mat4.create(), this._localMatrix, glMatrix.vec3.fromValues(0, 0, 1));
+        return out;
     }
 
     updateAspectRatio(width, height) {
@@ -51,7 +68,7 @@ class Camera extends TransformNode {
                 alert("Warning: No height provided for camera aspect ratio update. Using window.innerHeight and window.innerWidth as fallback.");
             }
         }
-        this._aspect = _width / _height;
+        this.aspect = _width / _height;
     }
 
     getViewProjectionMatrix(){

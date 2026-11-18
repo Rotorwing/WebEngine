@@ -58,7 +58,11 @@ class LightBase extends Mesh {
     }
 
     setup(){
-        this.effect.setup();
+        const deferred0 = this._engine.deferredRenderTargets[WebEngine.DEFERRED_TARGET_0];
+        const deferred1 = this._engine.deferredRenderTargets[WebEngine.DEFERRED_TARGET_1];
+        const deferred2 = this._engine.deferredRenderTargets[WebEngine.DEFERRED_TARGET_2];
+        const deferredDepth = this._engine.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D];
+        this.effect.setup(deferred0, deferred1, deferred2, deferredDepth);
         // this._buildVolumeBindGroup();
     }
 
@@ -71,13 +75,14 @@ class LightBase extends Mesh {
         this.effect.stencilView = view;
     }
 
-    _renderVolume(commandEncoder, engine, GPUBuffers, globalBindGroup){
+    _renderVolume(commandEncoder, engine, globalBindGroup){
+        const GPUBuffers = engine.GPUBuffers;
         const passEncoder = commandEncoder.beginRenderPass(this.volumeRenderDescriptor);
         passEncoder.setPipeline(this._volumeShader.pipeline);
         passEncoder.setBindGroup(0, globalBindGroup);
 
-        passEncoder.setVertexBuffer(0, GPUBuffers.positions, this._volumeMeshData.indexes.positions * Float32Array.BYTES_PER_ELEMENT);
-        passEncoder.setIndexBuffer(GPUBuffers.indices, 'uint16', this._volumeMeshData.indexes.indices * Uint16Array.BYTES_PER_ELEMENT);
+        passEncoder.setVertexBuffer(0, GPUBuffers['positions'].buffer, this._volumeMeshData.indexes.positions * Float32Array.BYTES_PER_ELEMENT);
+        passEncoder.setIndexBuffer(GPUBuffers['indices'].buffer, 'uint16', this._volumeMeshData.indexes.indices * Uint16Array.BYTES_PER_ELEMENT);
 
 
         passEncoder.drawIndexed(this._volumeMeshData.indexCount, 1, 0, 0, this.uniformIndex/4);
@@ -85,9 +90,9 @@ class LightBase extends Mesh {
 
     }
 
-    render(commandEncoder, engine, GPUBuffers, globalBindGroup){
+    render(commandEncoder, engine, globalBindGroup){
         if(this._volumeMeshData){
-            this._renderVolume(commandEncoder, engine, GPUBuffers, globalBindGroup);
+            this._renderVolume(commandEncoder, engine, globalBindGroup);
         }
 
         this.effect.render(commandEncoder, engine, globalBindGroup, this.uniformIndex/4);

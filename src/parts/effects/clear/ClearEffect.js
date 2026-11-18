@@ -42,7 +42,7 @@ class ClearEffect extends Effect {
 
     onResize(engine){
         this.renderDescriptor.colorAttachments[0].view = this.target.view;
-        this.build();
+        // this._build();
     }
 
     _buildUniforms(){

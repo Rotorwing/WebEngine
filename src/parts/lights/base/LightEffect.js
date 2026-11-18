@@ -2,20 +2,6 @@ class LightEffect extends Effect {
     constructor(name, engine, shader) {
         super(name, engine, shader);
 
-        this.deferredRenderTargets = [
-            {texture:null,
-            sampler:null},
-
-            {texture:null,
-            sampler:null},
-
-            {texture:null,
-            sampler:null},
-
-            {texture:null,
-            sampler:null},
-        ]
-
         this.renderDescriptor = {
             colorAttachments: [
             { // renderView
@@ -40,37 +26,24 @@ class LightEffect extends Effect {
         this.renderDescriptor.depthStencilAttachment.view = view;
     }
 
-    setup(){
-        super.setup();
+    setup(deferred0, deferred1, deferred2, deferredDepth){
         const device = this._engine.device;
+
+        console.log("Light setup with deferred targets", deferred0, deferred1, deferred2, deferredDepth);
         
-        this.deferredRenderTargets[0].texture = this._engine.deferredRenderTargets[0].view
-        this.deferredRenderTargets[0].sampler = device.createSampler({magFilter: 'linear', minFilter: 'linear'});
+        const linearSampler = device.createSampler({
+            magFilter: 'linear',
+            minFilter: 'linear',
+            mipmapFilter: 'linear',
+        });
+        this._addInputTexture("deferredTarget0", 0, deferred0, linearSampler);
+        this._addInputTexture("deferredTarget1", 2, deferred1, linearSampler);
+        this._addInputTexture("deferredTarget2", 4, deferred2, linearSampler);
+        this._addInputTexture("deferredTargetD", 6, deferredDepth, null, 'depthView');
 
-        this.deferredRenderTargets[1].texture = this._engine.deferredRenderTargets[1].view
-        this.deferredRenderTargets[1].sampler = device.createSampler({magFilter: 'linear', minFilter: 'linear'});
-
-        this.deferredRenderTargets[2].texture = this._engine.deferredRenderTargets[2].view
-        this.deferredRenderTargets[2].sampler = device.createSampler({magFilter: 'linear', minFilter: 'linear'});
-
-        this.deferredRenderTargets[3].texture = this._engine.deferredRenderTargets[3].depthView
-        // no sampler for depth texture
-
-        // this.renderDescriptor.colorAttachments[0].view = this._engine.deferredRenderTargets[4].view
-
-        // this.renderDescriptor.colorAttachments[0].view = this.deferredRenderTargets[0].texture.view;
-        // this.renderDescriptor.colorAttachments[1].view = this.deferredRenderTargets[1].texture.view;
-        // this.renderDescriptor.colorAttachments[2].view = this.deferredRenderTargets[2].texture.view;
-
-        this.setTexture("deferredTarget0", this.deferredRenderTargets[0]);
-        this.setTexture("deferredTarget1", this.deferredRenderTargets[1]);
-        this.setTexture("deferredTarget2", this.deferredRenderTargets[2]);
-        this.setTexture("deferredTargetD", this.deferredRenderTargets[3]);
-
-        console.log('deferredRenderTargets', this.deferredRenderTargets);
         console.log('renderDescriptor', this.renderDescriptor);
 
-        this.build();
+        this._build();
     }
 
     onRender(engine){
@@ -85,13 +58,13 @@ class LightEffect extends Effect {
         // this.setTexture("deferredTargetD", 3, this.deferredRenderTargets[3]);
     }
 
-    onResize(engine){
-        this.deferredRenderTargets[0].texture = this._engine.deferredRenderTargets[0].view
-        this.deferredRenderTargets[1].texture = this._engine.deferredRenderTargets[1].view
-        this.deferredRenderTargets[2].texture = this._engine.deferredRenderTargets[2].view
-        this.deferredRenderTargets[3].texture = this._engine.deferredRenderTargets[3].depthView
+    // onResize(engine){
+    //     this.deferredRenderTargets[0].texture = this._engine.deferredRenderTargets[0].view
+    //     this.deferredRenderTargets[1].texture = this._engine.deferredRenderTargets[1].view
+    //     this.deferredRenderTargets[2].texture = this._engine.deferredRenderTargets[2].view
+    //     this.deferredRenderTargets[3].texture = this._engine.deferredRenderTargets[3].depthView
 
 
-        this.build();
-    }
+    //     this.build();
+    // }
 }

@@ -26,4 +26,8 @@ class DepthTexture extends TextureBase {
     get depthView(){
         return this._depthView;
     }
+
+    // get view(){
+    //     return this.depthView;
+    // }
 }

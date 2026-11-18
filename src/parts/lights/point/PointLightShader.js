@@ -36,18 +36,18 @@ struct FragmentUniforms {
 @group(0) @binding(0) var<uniform> globalUniforms: GlobalUniforms;
 @group(0) @binding(1) var<storage, read> uniformData: array<vec4<f32>>;
 
-@group(1) @binding(0) var<uniform> fragmentUniforms: FragmentUniforms;
+// @group(1) @binding(0) var<uniform> fragmentUniforms: FragmentUniforms;
 
+@group(1) @binding(0) var deferred0Texture: texture_2d<f32>;
 @group(1) @binding(1) var deferred0Sampler: sampler;
-@group(1) @binding(2) var deferred0Texture: texture_2d<f32>;
 
+@group(1) @binding(2) var deferred1Texture: texture_2d<f32>;
 @group(1) @binding(3) var deferred1Sampler: sampler;
-@group(1) @binding(4) var deferred1Texture: texture_2d<f32>;
 
+@group(1) @binding(4) var deferred2Texture: texture_2d<f32>;
 @group(1) @binding(5) var deferred2Sampler: sampler;
-@group(1) @binding(6) var deferred2Texture: texture_2d<f32>;
 
-@group(1) @binding(7) var deferredTargetD: texture_depth_2d;
+@group(1) @binding(6) var deferredTargetD: texture_depth_2d;
 
 // fn worldPosFromDepth(coord: vec2i, depth: f32) -> vec3f {
 //   let size = vec2f(textureDimensions(deferredTargetD));
@@ -120,13 +120,13 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
 // deferredCompositeShader.addUniformRequirement("GlobalUniforms", 0, Float32Array, 16);
 // deferredCompositeShader.addUniformRequirement("uniformData", 1, Float32Array, 256 * 4); // 256 vec4s
 
-pointLightShader.addUniformRequirement("FragmentUniforms", 0, Float32Array, 3);
+// pointLightShader.addUniformRequirement("FragmentUniforms", 0, Float32Array, 3);
 
-pointLightShader.addTextureRequirement("deferredTarget0", 1);
-pointLightShader.addTextureRequirement("deferredTarget1", 3);
-pointLightShader.addTextureRequirement("deferredTarget2", 5);
+// pointLightShader.addTextureRequirement("deferredTarget0", 1);
+// pointLightShader.addTextureRequirement("deferredTarget1", 3);
+// pointLightShader.addTextureRequirement("deferredTarget2", 5);
 
-pointLightShader.addTextureRequirement("deferredTargetD", 7, true); // depth texture doesn't need a sampler
+// pointLightShader.addTextureRequirement("deferredTargetD", 7, true); // depth texture doesn't need a sampler
 
 
 
@@ -156,43 +156,43 @@ pointLightShader.onBuildPipeline = (shader, engine)=>{
     shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
         label: "Local Bind Group Layout",
         entries: [
+            // {
+            //     binding: 0, // fragmentUniforms
+            //     visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+            //     buffer: { type: "uniform" }
+            // },
             {
-                binding: 0, // fragmentUniforms
-                visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-                buffer: { type: "uniform" }
-            },
-            {
-                binding: 1, // deferredTarget0
-                visibility: GPUShaderStage.FRAGMENT,
-                sampler: { type: "filtering" }
-            },
-            {
-                binding: 2, // deferredTarget0
+                binding: 0, // deferredTarget0
                 visibility: GPUShaderStage.FRAGMENT,
                 texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
             },
             {
-                binding: 3, // deferredTarget1
+                binding: 1, // deferredTarget0 Sampler
                 visibility: GPUShaderStage.FRAGMENT,
                 sampler: { type: "filtering" }
             },
             {
-                binding: 4, // deferredTarget1
+                binding: 2, // deferredTarget1
                 visibility: GPUShaderStage.FRAGMENT,
                 texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
             },
             {
-                binding: 5, // deferredTarget2
+                binding: 3, // deferredTarget1 Sampler
                 visibility: GPUShaderStage.FRAGMENT,
                 sampler: { type: "filtering" }
             },
             {
-                binding: 6, // deferredTarget2
+                binding: 4, // deferredTarget2
                 visibility: GPUShaderStage.FRAGMENT,
                 texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
             },
             {
-                binding: 7, // depthTexture
+                binding: 5, // deferredTarget2 Sampler
+                visibility: GPUShaderStage.FRAGMENT,
+                sampler: { type: "filtering" }
+            },
+            {
+                binding: 6, // depthTexture
                 visibility: GPUShaderStage.FRAGMENT,
                 texture: { sampleType: "depth", viewDimension: "2d", multisampled: false }
             },
@@ -204,7 +204,7 @@ pointLightShader.onBuildPipeline = (shader, engine)=>{
     shader.pipelineSettings.layout = device.createPipelineLayout({
         label: "Composite Pipeline Layout",
         bindGroupLayouts: [
-            WebEngine.globalBindGroupLayout,     // @group(0)
+            WebEngine.sceneBindGroupLayout,     // @group(0)
             shader.localBindGroupLayout          // @group(1)
         ]
     });

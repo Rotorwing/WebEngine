@@ -180,8 +180,8 @@ class DebugMemoryBuffer extends DebugItem {
         this.allocationCountElement = allocationElementData.valueElement;
         this.deallocationCountElement = deallocationElementData.valueElement;
 
-        console.log('allocationCountElement:', allocationCountElement);
-        console.log('deallocationCountElement:', deallocationCountElement);
+        // console.log('allocationCountElement:', allocationCountElement);
+        // console.log('deallocationCountElement:', deallocationCountElement);
 
         const informationBox = document.createElement('div');
         informationBox.style.display = 'flex';

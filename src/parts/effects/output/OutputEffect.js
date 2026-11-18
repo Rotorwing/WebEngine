@@ -2,11 +2,6 @@ class OutputEffect extends Effect {
     constructor(name, engine, shader) {
         super(name, engine, shader);
 
-        this.renderTargets = [
-            {texture:null,
-            sampler:null},
-        ]
-
         this.renderDescriptor = {
             colorAttachments: [
             { // renderView
@@ -26,19 +21,12 @@ class OutputEffect extends Effect {
         };
     }
 
-    setup(){
+    setup(sourceTexture){
         const device = this._engine.device;
-        
-        this.renderTargets[0].texture = this._engine.deferredRenderTargets[4].view
-        // no sampler for depth texture
 
-        // this.renderDescriptor.colorAttachments[0].view = this.renderTargets[0].texture.view;
-        // this.renderDescriptor.colorAttachments[1].view = this.renderTargets[1].texture.view;
-        // this.renderDescriptor.colorAttachments[2].view = this.renderTargets[2].texture.view;
+        this._addInputTexture("renderResult", 0, sourceTexture, null);
 
-        this.setTexture("renderResult", this.renderTargets[0]);
-
-        this.build();
+        this._build();
     }
 
     renderWithPass(passEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null, callOnRender=true){
@@ -57,11 +45,11 @@ class OutputEffect extends Effect {
         // this.setTexture("deferredTargetD", 3, this.renderTargets[3]);
     }
 
-    onResize(engine){
-        this.renderTargets[0].texture = this._engine.deferredRenderTargets[4].view
+    // onResize(engine){
+    //     this.renderTargets[0].texture = this._engine.deferredRenderTargets[4].view
 
-        this.build();
-    }
+    //     this.build();
+    // }
 }
 
 

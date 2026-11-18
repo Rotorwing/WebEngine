@@ -8,7 +8,7 @@ class Texture extends TextureBase {
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
         }, mipmaps);
 
-        console.log("filterMode", filterMode, "wrapMode", wrapMode, "mipmaps", mipmaps);
+        // console.log("filterMode", filterMode, "wrapMode", wrapMode, "mipmaps", mipmaps);
         this.sampler = engine.device.createSampler({
             magFilter: filterMode,
             minFilter: filterMode,

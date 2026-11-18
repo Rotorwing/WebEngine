@@ -22,5 +22,11 @@ class BoxMeshData extends MeshData {
         this._normals = normals;
         this._uvs = texcoords;
         this._indices = indices;
+
+        this.bounds = new BoundingBox(
+            glMatrix.vec3.fromValues(-width/2, -height/2, -depth/2),
+            glMatrix.vec3.fromValues(width/2, height/2, depth/2)
+        );
+        this.bounds = BoundingSphere.fromBounds(this.bounds); // TODO: Remove once BB is implemented
     }
 }

@@ -15,6 +15,7 @@ class MeshData {
             indices: 0
         };
 
+        this.bounds = null;
     }
 
     get indexCount() {

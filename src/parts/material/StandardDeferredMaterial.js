@@ -8,12 +8,29 @@ class StandardDeferredMaterial extends Material {
         this._emissiveColor = [0.0, 0.0, 0.0];
         this._ambientOcclusionFactor = 1.0;
 
-        this.setDiffuseTexture(PlaceholderTextures.whiteTexture);
-        this.setRoughnessTexture(PlaceholderTextures.grayTexture);
-        this.setNormalTexture(PlaceholderTextures.normalTexture);
+        this.linearSampler = engine.device.createSampler({
+            magFilter: 'linear',
+            minFilter: 'linear',
+            mipmapFilter: 'linear',
+        });
+
+        // this.setDiffuseTexture(PlaceholderTextures.whiteTexture);
+        // this.setRoughnessTexture(PlaceholderTextures.grayTexture);
+        // this.setNormalTexture(PlaceholderTextures.normalTexture);
 
     //     this.setAmbientOcclusionTexture(PlaceholderTextures.whiteTexture);
     //     this.setEmissiveTexture(PlaceholderTextures.blackTexture);
+
+        this.setup(); // Setup doesn't need any args, so it can be called right away
+    }
+
+    setup() {
+        // this.addUniform('fragmentUniforms', 0, 5, new Float32Array(5));
+        this.addTexture('diffuseTexture', 0, PlaceholderTextures.whiteTexture);//, this.linearSampler);
+        this.addTexture('normalTexture', 2, PlaceholderTextures.normalTexture);//, this.linearSampler);
+        this.addTexture('roughnessTexture', 4, PlaceholderTextures.grayTexture);//, this.linearSampler);
+        
+        this._build();
     }
 
     setDiffuseColor(color) {
@@ -41,11 +58,11 @@ class StandardDeferredMaterial extends Material {
     // }
 
     setDiffuseTexture(texture) {
-        this._textures['diffuseTexture'].texture = texture;
+        this.setTexture('diffuseTexture', texture);
     }
 
     setRoughnessTexture(texture) {
-        this._textures['roughnessTexture'].texture = texture;
+        this.setTexture('roughnessTexture', texture);
     }
 
     // setMetalnessTexture(texture) {
@@ -53,21 +70,21 @@ class StandardDeferredMaterial extends Material {
     // }
 
     setNormalTexture(texture) {
-        this._textures['normalTexture'].texture = texture;
+        this.setTexture('normalTexture', texture);
     }
 
     setAmbientOcclusionTexture(texture) {
-        this._textures['ambientOcclusionTexture'].texture = texture;
+        this.setTexture('ambientOcclusionTexture', texture);
     }
 
     setEmissiveTexture(texture) {
-        this._textures['emissiveTexture'].texture = texture;
+        this.setTexture('emissiveTexture', texture);
     }
 
     updateUniforms() {
-        this._uniforms['fragmentUniforms'].data.set(this._diffuseColor, 0);
-        this._uniforms['fragmentUniforms'].data[3] = this._roughnessFactor;
-        this._uniforms['fragmentUniforms'].data[4] = this._metalnessFactor;
+        // this._uniforms['fragmentUniforms'].data.set(this._diffuseColor, 0);
+        // this._uniforms['fragmentUniforms'].data[3] = this._roughnessFactor;
+        // this._uniforms['fragmentUniforms'].data[4] = this._metalnessFactor;
         // this._uniforms['fragmentUniforms'].data.set(this._emissiveColor, 5);
         // this._uniforms['fragmentUniforms'].data[8] = this._ambientOcclusionFactor;
 

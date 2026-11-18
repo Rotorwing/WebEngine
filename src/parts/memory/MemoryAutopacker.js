@@ -35,7 +35,7 @@ class MemoryAutopacker {
     }
 
     _mergeBlocks(){
-        this.sortBlocks();
+        this._sortBlocks();
         for(let i=0; i<this.emptyBlocks.length-1; i++){
             const current = this.emptyBlocks[i];
             const next = this.emptyBlocks[i+1];
