@@ -49,9 +49,19 @@ class Camera extends TransformNode {
         this._updateFrustum();
     }
 
-    get forward(){
+    getForwardVector(){
         const out = glMatrix.vec3.create();
-        glMatrix.vec3.transformMat4(glMatrix.mat4.create(), this._localMatrix, glMatrix.vec3.fromValues(0, 0, 1));
+        glMatrix.vec3.transformQuat(out, glMatrix.vec3.fromValues(0, 0, -1), this.rotation);
+        return out;
+    }
+    getUpVector(){
+        const out = glMatrix.vec3.create();
+        glMatrix.vec3.transformQuat(out, glMatrix.vec3.fromValues(0, 1, 0), this.rotation);
+        return out;
+    }
+    getRightVector(){
+        const out = glMatrix.vec3.create();
+        glMatrix.vec3.transformQuat(out, glMatrix.vec3.fromValues(1, 0, 0), this.rotation);
         return out;
     }
 

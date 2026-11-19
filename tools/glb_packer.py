@@ -23,7 +23,7 @@ def compress_and_encode(bytes):
 
 def js_format(name, data, concat):
     if(concat):
-        return f"window.assets['{name}'] += \"{data}\"";
+        return f"window.assets['{name}'] += '{data}'";
     else:
         return "if(!window.assets){window.assets={};}\nwindow.assets['"+name+"'] = '"+data+"';"
 
@@ -40,12 +40,12 @@ def split_data(data):
         index += MAX_FILE_SIZE
     return parts
 
-def compressed_chunks_to_js_files(js_data_parts):
+def compressed_chunks_to_js_files(name, js_data_parts):
     js_files = []
     first = True
 
     for part in js_data_parts:
-        js_files.append(js_format(file, part, not first))
+        js_files.append(js_format(name, part, not first))
         first = False
 
     return js_files
@@ -60,10 +60,14 @@ def time_str(step_time):
     return "{:.2f} seconds".format(time()-step_time)
 
 files = [
-    ["demoMesh", "./test/demoMesh-v2.glb"]
+    # ["demoMesh", "./assets/glb/demoMesh-v2.glb"]
+    ["buttonMesh", "./assets/glb/button-v5.glb"],
+    ["cubeMesh", "./assets/glb/cube-v3.glb"],
+    ["level1Mesh", "./assets/glb/level1-v6.glb"]
+    ["doorMesh", "./assets/glb/door-v1.glb"]
 ]
 
-dest = "./assets"
+dest = "./assets/js"
 
 for file in files:
     name = file[0]
@@ -97,7 +101,7 @@ for file in files:
         print("time: " + time_str(step_time))
         print("Split into "+str(len(split_str_data))+" chunks")
 
-        js_files = compressed_chunks_to_js_files(split_str_data)
+        js_files = compressed_chunks_to_js_files(name, split_str_data)
 
         print("Writing JS files...")
         step_time = time()
@@ -107,7 +111,7 @@ for file in files:
         end_length = sum(len(p) for p in split_str_data)
 
         print("Done! Total time: " + time_str(start_time))
-        print("Compression factor {:.2f}%".format(end_length / compressed_length  * 100))
+        print("Compression factor {:.2f}%".format(compressed_length / end_length  * 100))
         print("Compression factor (js strings) {:.2f}%".format(end_length / start_length  * 100))
         print("")
 

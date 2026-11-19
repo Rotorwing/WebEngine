@@ -100,7 +100,7 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
 
     let intensity = lightRangeCutoff(lightDistance, range) * lightIntensity / (lightDistance * lightDistance);
 
-    var a_normal = normalize(normalColor * 2.0 - 1.0);
+    var a_normal = normalize(normalColor);//normalize(normalColor * 2.0 - 1.0);
     var l = max(dot(a_normal, lightDir) * 0.5 + 0.8, 0.0);
 
     

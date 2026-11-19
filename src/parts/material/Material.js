@@ -20,6 +20,8 @@ class Material {
             throw new Error(`Texture ${name} not found in material.`);
         }
         this._textures[name].texture = texture;
+        if(texture.sampler) { this._textures[name].sampler = texture.sampler; }
+        
         // this._buildBindGroup();
     }
     setUniform(name, data){
@@ -107,9 +109,9 @@ class Material {
     _getBindGroupEntries(){
         const _uniforms = this._uniforms;
         const _textures = this._textures;
-        console.log("name", this._name);
-        console.log("uniforms", _uniforms);
-        console.log("textures", _textures);
+        // console.log("name", this._name);
+        // console.log("uniforms", _uniforms);
+        // console.log("textures", _textures);
         const entries = [];
         for (const uniformName in _uniforms) {
             const uniform = _uniforms[uniformName];
@@ -131,7 +133,7 @@ class Material {
                 });
             }
         }
-        console.log("bind group entries", entries);
+        // console.log("bind group entries", entries);
         return entries;
     }
 

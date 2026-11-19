@@ -11,8 +11,9 @@ struct GlobalUniforms {
 // };
 
 
+
 @group(0) @binding(0) var<uniform> globalUniforms: GlobalUniforms;
-@group(0) @binding(1) var<storage, read> uniformData: array<vec4<f32>>;
+@group(0) @binding(1) var<storage, read> uniformData: array<vec4f>;
 // @group(1) @binding(0) var<uniform> vsUniforms: VSUniforms;
 
 struct VertexInput {
@@ -22,9 +23,15 @@ struct VertexInput {
     @builtin(instance_index) offset: u32
 };
 struct VertexOutput {
-    @builtin(position) position : vec4<f32>,
+    @builtin(position) position : vec4f,
     @location(0) normal: vec3f,
     @location(1) UV : vec2<f32>,
+    @location(2) worldPosition: vec4f,
+    @location(3) uniform0: vec4f,
+    @location(4) uniform1: vec4f,
+    @location(5) uniform2: vec4f,
+    @location(6) uniform3: vec4f,
+    @location(7) uniform4: vec4f,
 };
 
 
@@ -39,7 +46,7 @@ fn vs_main(input: VertexInput) -> VertexOutput {
         uniformData[offset + 1],
         uniformData[offset + 2],
         uniformData[offset + 3],
-        // vec4<f32>(0., 0., 0., 1.0)
+        // vec4f(0., 0., 0., 1.0)
     );
 
     let worldNormal = mat3x3<f32>(
@@ -47,14 +54,27 @@ fn vs_main(input: VertexInput) -> VertexOutput {
         uniformData[offset + 5].xyz,
         uniformData[offset + 6].xyz,
     );
+
+    let materialOffset = i32(uniformData[offset + 7].x);
+
+    // materialUniforms.emissiveTextureTransform = uniformData[materialOffset + 5].xyzw
+    // materialUniforms.ambientOcclusionTextureTransform = uniformData[materialOffset + 6].xyzw
     
     // Get more uniform data if needed, for example, a color
     // let extraColor = uniformData[offset + 4]; 
     
     var output: VertexOutput;
-    output.position = globalUniforms.viewProj * world * input.position;
+    output.worldPosition = world * input.position;
+    output.position = globalUniforms.viewProj * output.worldPosition;
     output.normal = worldNormal * input.normal;
     output.UV = input.texcoord;
+
+
+    output.uniform0 = uniformData[materialOffset + 0].xyzw;
+    output.uniform1 = uniformData[materialOffset + 1].xyzw;
+    output.uniform2 = uniformData[materialOffset + 2].xyzw;
+    output.uniform3 = uniformData[materialOffset + 3].xyzw;
+    output.uniform4 = uniformData[materialOffset + 4].xyzw;
 
     return output;
 }
@@ -100,19 +120,53 @@ fn perturbNormalBase(TBN: mat3x3f, normal: vec3f, scale: f32) -> vec3f {
     return normalize(TBN * _normal);
 }
 
+fn applyTransform(uv:vec2<f32>, transform:vec4f) -> vec2<f32>{
+    return uv * transform.zw + transform.xy;
+}
+
+struct MaterialUniforms {
+    diffuseFactor: vec3f,
+    roughnessFactor: f32,
+    emissiveFactor: vec3f,
+    metalnessFactor: f32,
+    diffuseTextureTransform: vec4f,
+    roughnessTextureTransform: vec4f,
+    normalTextureTransform: vec4f
+}
+
 @fragment
 fn fs_main(input: VertexOutput) -> FragmentOutput {
-    let diffuseColor = textureSample(diffuseTexture, diffuseSampler, input.UV);
-    let normalColor = textureSample(normalTexture, normalSampler, input.UV);
-    let roughnessColor = textureSample(roughnessTexture, roughnessSampler, input.UV);
 
-    let diffuseValue = diffuseColor.rgb;
-    let normalValue = normalColor.rgb * 2.0 - 1.0;
-    let roughnessValue = roughnessColor.r;
-    let metalnessValue = roughnessColor.g;
+    var materialUniforms: MaterialUniforms;
+    materialUniforms.diffuseFactor = input.uniform0.rgb;
+    materialUniforms.roughnessFactor = input.uniform0.a;
+    materialUniforms.emissiveFactor = input.uniform1.rgb;
+    materialUniforms.metalnessFactor = input.uniform1.a;
 
-    var normalW = input.normal;
-    var positionW = input.position.xyz;
+    materialUniforms.diffuseTextureTransform = input.uniform2.xyzw;
+    materialUniforms.roughnessTextureTransform = input.uniform3.xyzw;
+    materialUniforms.normalTextureTransform = input.uniform4.xyzw;
+
+
+    let diffuseUV = applyTransform(input.UV, materialUniforms.diffuseTextureTransform);
+    let normalUV = applyTransform(input.UV, materialUniforms.normalTextureTransform);
+    let roughnessUV = applyTransform(input.UV, materialUniforms.roughnessTextureTransform);
+
+    let diffuseColor = textureSample(diffuseTexture, diffuseSampler, diffuseUV);
+    let normalColor = textureSample(normalTexture, normalSampler, normalUV);
+    let roughnessColor = textureSample(roughnessTexture, roughnessSampler, roughnessUV);
+
+    var diffuseValue = diffuseColor.rgb;
+    var normalValue = normalColor.rgb * 2.0 - 1.0;
+    var roughnessValue = roughnessColor.r;
+    var metalnessValue = roughnessColor.g;
+
+    diffuseValue *= materialUniforms.diffuseFactor;
+    roughnessValue *= materialUniforms.roughnessFactor;
+    metalnessValue *= materialUniforms.metalnessFactor;
+
+    var normalW = normalize(input.normal);
+    var positionW = input.worldPosition.xyz;
 
     var TBNUV : vec2f = input.UV;
     var TBN = cotangent_frame(normalW, positionW, TBNUV, vec2f(-1.0, 1.0));

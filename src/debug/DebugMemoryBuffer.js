@@ -47,6 +47,10 @@ class DebugMemoryBuffer extends DebugItem {
             this._removeAllocation(allocation);
         }
     }
+    resize(newSize){
+        this.size = newSize;
+        this.update();
+    }
 
     _getClipFrame(){
         let minStart = Infinity;

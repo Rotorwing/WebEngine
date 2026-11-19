@@ -13,7 +13,8 @@ engine.camera.bindMouseEvents(canvas);
 await engine.setup();
 await SMAAEffect.loadTextures(engine);
 
-const glbNodes = await GLBLoader.loadBase64Async(window.demoMeshv2Glb, engine);
+// const glbNodes = await GLBLoader.loadBase64Async(window.demoMeshv2Glb, engine);
+const glbNodes = await GLBLoader.loadZLibAsync(window.assets['demoMesh'], engine);
 for (const node of glbNodes) {
     engine.addMesh(node);
 }

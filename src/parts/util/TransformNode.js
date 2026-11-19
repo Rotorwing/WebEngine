@@ -5,6 +5,7 @@ class TransformNode {
         this._rotation = glMatrix.quat.create();
         this._scale = glMatrix.vec3.fromValues(1, 1, 1);
         this._parent = null;
+        this._children = [];
         this._dirtyTransform = true;
 
         this._worldMatrix = glMatrix.mat4.create();
@@ -50,8 +51,23 @@ class TransformNode {
         return this._parent;
     }
 
-    set parent(value) {
-        this._parent = value;
+    set parent(node) {
+        if(node == this._parent){return;}
+
+        if(this._parent){
+            this._parent.children.pop(this);
+        }
+        this._parent = node;
+        if(! (this in node.children)){
+            node.children.push(this);
+        }
+    }
+    get children(){
+        return this._children;
+    }
+
+    addChild(node){
+        node.parent = this;
     }
 
     dirtyTransform() {
@@ -80,5 +96,9 @@ class TransformNode {
         glMatrix.mat4.identity(this._localMatrix);
         glMatrix.mat4.fromRotationTranslationScale(this._localMatrix, this._rotation, this._position, this._scale);
         return this._localMatrix;
+    }
+
+    getUniformBuffer(){
+        return [...this.getWorldMatrix()]
     }
 }

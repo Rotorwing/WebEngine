@@ -32,6 +32,8 @@ class AutopackBuffer extends StandardBuffer {
 
         // expand packer with the new size
         this.packer.expand(newSize);
+
+        if(this.debugger) { this.debugger.resize(newSize); }
     }
 
 

@@ -1,14 +1,15 @@
 class Icosphere extends Mesh {
     constructor(name, engine, radius, resolution, material){
-        const meshData = new IcosphereData(name, radius, resolution);
+        const meshData = new IcosphereData(name, radius, resolution, false);
         super(name, engine, meshData, material);
     }
 }
 class IcosphereData extends MeshData{
-    constructor(name, radius, resolution){
+    constructor(name, radius, resolution, geoOnly){
         super(name);
         this.radius = radius;
         this.resolution = resolution;
+        this.geoOnly = geoOnly;
 
         this._positionTmp = [];
         this._normalsTmp = [];
@@ -133,9 +134,14 @@ class IcosphereData extends MeshData{
     }
 
     _buildArrays(){
+        if(!this.geoOnly){
+            this._normals = new Float32Array(this._normalsTmp);
+            this._uvs = new Float32Array(this._positionsTmp.length / 3 * 2);
+        }else{
+            this._normals = null;
+            this._uvs = null;
+        }
         this._positions = new Float32Array(this._positionsTmp);
-        this._normals = new Float32Array(this._normalsTmp);
         this._indices = new Uint16Array(this._indicesTmp);
-        this._uvs = new Float32Array(this._positionsTmp.length / 3 * 2);
     }
 }

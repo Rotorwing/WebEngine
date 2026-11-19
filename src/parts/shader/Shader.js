@@ -85,7 +85,7 @@ class Shader {
 
         this.onBuildPipeline(this, engine);
 
-        console.log(this.pipelineSettings);
+        // console.log(this.pipelineSettings);
 
         this._pipeline = engine.device.createRenderPipeline(this.pipelineSettings);
         this.dirty = false;

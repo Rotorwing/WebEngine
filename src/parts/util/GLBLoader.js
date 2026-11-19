@@ -1,6 +1,30 @@
 class GLBLoader {
+    static GLTF_CONST = {
+        ComponentTypes: {
+            5120: Int8Array,
+            5121: Uint8Array,
+            5122: Int16Array,
+            5123: Uint16Array,
+            5125: Uint32Array,
+            5126: Float32Array
+        },
+        Filter:{
+            9728: 'nearest',
+            9729: 'linear',
+            9984: 'nearest',
+            9985: 'nearest',
+            9986: 'linear',
+            9987: 'linear',
+        },
+        Wrap: {
+            33071: 'clamp-to-edge',
+            33648: 'mirror-repeat',
+            10497: 'repeat'
+        }
+    }
     static async loadAsync(bytes, engine) {
         const startTime = performance.now();
+        // console.log(bytes)
         if(GLBLoader.bytesToString(bytes, 0, 4) !== "glTF"){
             throw new Error("Invalid GLB file");
         }
@@ -39,10 +63,13 @@ class GLBLoader {
         const accessors = await GLBLoader.buildAccessorsAsync(jsonData, bufferViews);
         console.log("accessors:", accessors.length);
 
-        const images = await GLBLoader.loadImagesAsync(jsonData, bufferViews, engine);
-        console.log("images:", images.length);
+        const samplers = GLBLoader.loadSamplers(jsonData, bufferViews, engine);
+        console.log("samplers:", samplers.length);
 
-        const materials = await GLBLoader.buildMaterialsAsync(jsonData, images, engine);
+        const textures = await GLBLoader.loadTexturesAsync(jsonData, bufferViews, samplers, engine);
+        console.log("textures:", textures.length);
+
+        const materials = await GLBLoader.buildMaterialsAsync(jsonData, textures, engine);
         console.log("materials:", materials.length);
 
         const mesheDatas = await GLBLoader.buildMeshDatasAsync(jsonData, accessors);
@@ -86,15 +113,7 @@ class GLBLoader {
                 const accessorJson = json.accessors[i];
                 const bufferViewData = bufferViews[accessorJson.bufferView];
 
-                const ComponentTypes = {
-                    5120: Int8Array,
-                    5121: Uint8Array,
-                    5122: Int16Array,
-                    5123: Uint16Array,
-                    5125: Uint32Array,
-                    5126: Float32Array
-                };
-                const componentType = ComponentTypes[accessorJson.componentType];
+                const componentType = GLBLoader.GLTF_CONST.ComponentTypes[accessorJson.componentType];
                 const byteOffset = bufferViewData.byteOffset + (accessorJson.byteOffset || 0);
                 const elementCount = accessorJson.count * GLBLoader.getNumComponents(accessorJson.type);
                 const typedArray = new componentType(bufferViewData.buffer, byteOffset, elementCount);
@@ -139,16 +158,42 @@ class GLBLoader {
     static buildMaterial(json, images, engine) {
         const material = new StandardDeferredMaterial(json.name || "GLBMaterial", engine);
 
-        json.normalTexture && material.setNormalTexture(images[json.normalTexture.index]);
         // json.occlusionTexture && material.setAmbientOcclusionTexture(images[json.occlusionTexture.index]);
         // json.emissiveTexture && material.setEmissiveTexture(images[json.emissiveTexture.index]);
+        if(json.normalTexture){
+            material.setNormalTexture(images[json.normalTexture.index]);
+            if(json.normalTexture?.extensions?.KHR_texture_transform){
+                material.setNormalTextureTransform(
+                    json.normalTexture.extensions.KHR_texture_transform.offset ?? [0,0],
+                    json.normalTexture.extensions.KHR_texture_transform.scale ?? [1,1]
+                )
+            }
+        }
 
         if(json.pbrMetallicRoughness) {
             const pbr = json.pbrMetallicRoughness;
-            console.log(material, images[pbr.baseColorTexture.index]);
-            pbr.baseColorTexture && material.setDiffuseTexture(images[pbr.baseColorTexture.index]);
-            pbr.metallicRoughnessTexture && material.setRoughnessTexture(images[pbr.metallicRoughnessTexture.index]);
-            pbr.baseColorFactor && material.setDiffuseFactor(pbr.baseColorFactor);
+            // console.log(material, images[pbr.baseColorTexture.index]);
+
+            if(pbr.baseColorTexture){
+                material.setDiffuseTexture(images[pbr.baseColorTexture.index]);
+                if(pbr.baseColorTexture?.extensions?.KHR_texture_transform){
+                    material.setDiffuseTextureTransform(
+                        pbr.baseColorTexture.extensions.KHR_texture_transform.offset ?? [0,0],
+                        pbr.baseColorTexture.extensions.KHR_texture_transform.scale ?? [1,1]
+                    )
+                }
+            }
+            if(pbr.metallicRoughnessTexture){
+                material.setRoughnessTexture(images[pbr.metallicRoughnessTexture.index]);
+                if(pbr.metallicRoughnessTexture?.extensions?.KHR_texture_transform){
+                    material.setRoughnessTextureTransform(
+                        pbr.metallicRoughnessTexture.extensions.KHR_texture_transform.offset ?? [0,0],
+                        pbr.metallicRoughnessTexture.extensions.KHR_texture_transform.scale ?? [1,1]
+                    )
+                }
+            }
+
+            pbr.baseColorFactor !== undefined && material.setDiffuseColorFactor(pbr.baseColorFactor);
             pbr.metallicFactor !== undefined && material.setMetalnessFactor(pbr.metallicFactor);
             pbr.roughnessFactor !== undefined && material.setRoughnessFactor(pbr.roughnessFactor);
 
@@ -265,17 +310,53 @@ class GLBLoader {
         return bufferViews;
     }
 
-    static async loadImagesAsync(json, bufferViews, engine) {
+    static loadSamplers(json, bufferViews, engine) {
+        const samplers = json.samplers;
+        const samplerObjects = [];
+        for (let i = 0; i < samplers.length; i++) {
+            const sampler = samplers[i];
+
+            // console.log(sampler)
+            // console.log(sampler.wrapS ? "hasS" : "noS");
+            // console.log(sampler.wrapT ? "hasT" : "noT");
+
+            const magFilter = GLBLoader.GLTF_CONST.Filter[sampler.magFilter];
+            const minFilter = GLBLoader.GLTF_CONST.Filter[sampler.minFilter];
+            const mipmaps = sampler.minFilter >= 9984 && sampler.minFilter <= 9987;
+            const filterMode = mipmaps ? magFilter : magFilter;
+            const wrapModeU = sampler.wrapS ? GLBLoader.GLTF_CONST.Wrap[sampler.wrapS] : 'repeat';
+            const wrapModeV = sampler.wrapT ? GLBLoader.GLTF_CONST.Wrap[sampler.wrapT] : 'repeat';
+
+            console.log("wrap", wrapModeU, wrapModeV);
+
+            samplerObjects.push(engine.device.createSampler({
+                magFilter: magFilter,
+                minFilter: minFilter,
+                mipmapFilter: mipmaps ? minFilter : 'nearest',
+                maxAnisotropy: mipmaps ? (minFilter === 'linear' ? 8 : 1) : 1,
+                addressModeU: wrapModeU,
+                addressModeV: wrapModeV,
+            }));
+        }
+        
+        return samplerObjects;
+    }
+
+    static async loadTexturesAsync(json, bufferViews, samplers, engine) {
+        const textures = json.textures;
         const images = json.images;
         const promises = [];
 
-        for (let i = 0; i < images.length; i++) {
-            const image = images[i];
+        for (let i = 0; i < textures.length; i++) {
+            const texture = textures[i];
+            const image = images[texture.source];
+            const sampler = samplers[texture.sampler];
+
             if (image.bufferView !== undefined) {
                 const bufferViewData = bufferViews[image.bufferView];
 
                 promises.push(FileTools.bitmapFromBytesAsync(bufferViewData, image.mimeType).then((bitmap) => {
-                    const tex = new Texture(image.name || "GLBTexture", bitmap, 'rgba8unorm', engine, 'linear', 'repeat', true);
+                    const tex = new Texture(image.name || "GLBTexture", bitmap, 'rgba8unorm', engine, sampler, null, true);
                     // tex.setData(FileTools.imageBitmapToTypedArray(bitmap), 4); //
                     tex.setFromBitmap(bitmap);
                     return tex;
@@ -306,6 +387,13 @@ class GLBLoader {
             }
         }
        
+        return GLBLoader.loadAsync(bytes, engine);
+    }
+
+    static async loadZLibAsync(data, engine) {
+        const startTime = performance.now();
+        const bytes = await decodeZlibBase91(data);
+        console.log("Decoded in: ", performance.now() - startTime, "ms")
         return GLBLoader.loadAsync(bytes, engine);
     }
 

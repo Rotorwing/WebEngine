@@ -16,7 +16,7 @@ class OrbitCamera extends Camera {
         const y = this.target[1] + this.distance * Math.sin(this._rotationX);
         const z = this.target[2] + this.distance * Math.cos(this._rotationY) * Math.cos(this._rotationX);
 
-        this.position = glMatrix.vec3.fromValues(x, y, z);
+        glMatrix.vec3.set(this.position, x, y, z);
         this.lookAt(this.target);
     }
 

@@ -3,7 +3,7 @@ class PointLight extends LightBase {
         super(name, engine, lightData);
         this.lightData.range = this.lightData.range ?? ((this.lightData.intensity ?? 1.0) * 2.0);
         this.lightData.volumeResolution = this.lightData.volumeResolution ?? Math.floor(Math.sqrt(this.lightData.range));
-        this._volumeMeshData = new IcosphereData(name+"volume", this.lightData.range, this.lightData.volumeResolution); // Create a unit sphere mesh for the light volume
+        this._volumeMeshData = new IcosphereData(name+"volume", this.lightData.range, this.lightData.volumeResolution, true); // Create a unit sphere mesh for the light volume
         
 
     }

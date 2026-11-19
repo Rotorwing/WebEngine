@@ -6,7 +6,7 @@ class LightBase extends Mesh {
         this.lightData.intensity = this.lightData.intensity ?? 1.0;
         this.lightData.color = this.lightData.color ?? [1.0, 1.0, 1.0];
 
-        this.uniformLength = 16 + (3+1) + (1+3); // matrix + ( color + intensity) + (range + padding)
+        // this.uniformLength = 16 + (3+1) + (1+3); // matrix + ( color + intensity) + (range + padding)
 
 
         this.effect = null;

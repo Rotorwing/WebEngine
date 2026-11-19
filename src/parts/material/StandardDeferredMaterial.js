@@ -4,7 +4,7 @@ class StandardDeferredMaterial extends Material {
 
         this._diffuseColor = [1.0, 1.0, 1.0];
         this._roughnessFactor = 1.0;
-        this._metalnessFactor = 0.0;
+        this._metalnessFactor = 1.0;
         this._emissiveColor = [0.0, 0.0, 0.0];
         this._ambientOcclusionFactor = 1.0;
 
@@ -14,12 +14,21 @@ class StandardDeferredMaterial extends Material {
             mipmapFilter: 'linear',
         });
 
+        this._diffuseTextureTransform = {offset:[0,0], scale:[1,1]};
+        this._roughnessTextureTransform = {offset:[0,0], scale:[1,1]};
+        this._normalTextureTransform = {offset:[0,0], scale:[1,1]};
+        // this._ambientOcclusionTextureTransform = {offset:[0,0], scale:[1,1]};
+        // this._emissiveTextureTransform = {offset:[0,0], scale:[1,1]};
+
         // this.setDiffuseTexture(PlaceholderTextures.whiteTexture);
         // this.setRoughnessTexture(PlaceholderTextures.grayTexture);
         // this.setNormalTexture(PlaceholderTextures.normalTexture);
 
     //     this.setAmbientOcclusionTexture(PlaceholderTextures.whiteTexture);
     //     this.setEmissiveTexture(PlaceholderTextures.blackTexture);
+
+        this.uniformIndex = 0;
+        this._dirtyUniforms = true;
 
         this.setup(); // Setup doesn't need any args, so it can be called right away
     }
@@ -33,24 +42,25 @@ class StandardDeferredMaterial extends Material {
         this._build();
     }
 
-    setDiffuseColor(color) {
+    setDiffuseColorFactor(color) {
         this._diffuseColor = color;
+        this.dirtyUniforms();
     }
-
     setRoughnessFactor(value) {
         this._roughnessFactor = value;
+        this.dirtyUniforms();
     }
-
     setMetalnessFactor(value) {
         this._metalnessFactor = value;
+        this.dirtyUniforms();
     }
-
     setEmissiveColor(color) {
         this._emissiveColor = color;
+        this.dirtyUniforms();
     }
-
     setAmbientOcclusionFactor(value) {
         this._ambientOcclusionFactor = value;
+        this.dirtyUniforms();
     }
 
     // setNormalScale(value) {
@@ -60,25 +70,43 @@ class StandardDeferredMaterial extends Material {
     setDiffuseTexture(texture) {
         this.setTexture('diffuseTexture', texture);
     }
-
     setRoughnessTexture(texture) {
         this.setTexture('roughnessTexture', texture);
     }
-
-    // setMetalnessTexture(texture) {
-    //     this._textures['metalnessTexture'].texture = texture;
-    // }
-
     setNormalTexture(texture) {
         this.setTexture('normalTexture', texture);
     }
-
     setAmbientOcclusionTexture(texture) {
         this.setTexture('ambientOcclusionTexture', texture);
     }
-
     setEmissiveTexture(texture) {
         this.setTexture('emissiveTexture', texture);
+    }
+
+    setDiffuseTextureTransform(offset, scale){
+        this._diffuseTextureTransform.offset = offset;
+        this._diffuseTextureTransform.scale = scale;
+        this.dirtyUniforms();
+    }
+    setRoughnessTextureTransform(offset, scale){
+        this._roughnessTextureTransform.offset = offset;
+        this._roughnessTextureTransform.scale = scale;
+        this.dirtyUniforms();
+    }
+    setNormalTextureTransform(offset, scale){
+        this._normalTextureTransform.offset = offset;
+        this._normalTextureTransform.scale = scale;
+        this.dirtyUniforms();
+    }
+    setAmbientOcclusionTextureTransform(offset, scale){
+        this._ambientOcclusionTextureTransform.offset = offset;
+        this._ambientOcclusionTextureTransform.scale = scale;
+        this.dirtyUniforms();
+    }
+    setEmissiveTextureTransform(offset, scale){
+        this._emissiveTextureTransform.offset = offset;
+        this._emissiveTextureTransform.scale = scale;
+        this.dirtyUniforms();
     }
 
     updateUniforms() {
@@ -89,5 +117,33 @@ class StandardDeferredMaterial extends Material {
         // this._uniforms['fragmentUniforms'].data[8] = this._ambientOcclusionFactor;
 
         super.updateUniforms();
+    }
+
+    _flattenTransform(transform){
+        return [...transform.offset, ...transform.scale];
+    }
+
+    dirtyUniforms(){
+        this._dirtyUniforms = true;
+    }
+
+    isDirtyUniforms(){
+        return this._dirtyUniforms;
+    }
+
+    get uniformLength(){
+        return this.getUniformBuffer().length
+    }
+
+    getUniformBuffer(){
+        return [...this._diffuseColor, this._roughnessFactor,
+                ...this._emissiveColor, this._metalnessFactor,
+                //  this._ambientOcclusionFactor, 0,0,0,
+                ...this._flattenTransform(this._diffuseTextureTransform),
+                ...this._flattenTransform(this._roughnessTextureTransform),
+                ...this._flattenTransform(this._normalTextureTransform),
+                //  ...this._flattenTransform(_ambientOcclusionTextureTransform),
+                //  ...this._flattenTransform(_emissiveTextureTransform),
+                ]
     }
 }

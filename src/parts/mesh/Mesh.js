@@ -6,7 +6,6 @@ class Mesh extends TransformNode {
         this.renderPriority = 0;
 
         this.uniformIndex = null;
-        this.uniformLength = 0;
 
         this._bounds = null;
         this._updateBounds();
@@ -34,5 +33,31 @@ class Mesh extends TransformNode {
     }
     set material(value){
         this._material = value;
+    }
+
+    get uniformLength(){
+        return this.getUniformBuffer().length
+    }
+
+    getUniformBuffer(){
+        const world = this.getWorldMatrix();
+        const worldNormal = glMatrix.mat4.create();
+        glMatrix.mat4.invert(worldNormal, world);
+        glMatrix.mat4.transpose(worldNormal, worldNormal);
+        return [...this.getWorldMatrix(),
+                ...worldNormal.subarray(0, 12),
+                this.material ? this.material.uniformIndex/4:0, 0,0,0]
+    }
+
+    clone(name, keepParent){
+        const mesh = new Mesh(name, this._engine, this._meshData, this._material);
+        // mesh._bounds = this._bounds.clone();
+        if(keepParent){
+            mesh.parent = this.parent;
+        }else{
+            mesh.parent = null;
+        }
+        mesh._bounds.parent = mesh;
+        return mesh;
     }
 }

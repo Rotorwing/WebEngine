@@ -1,3 +1,6 @@
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,./:;<=>?@[]^_`{|}~"';
+const DECODE_MAP = new Map([...ALPHABET].map((char, index) => [char, index]));
+
 function decodeBase91(text) {
   let v = -1;
   let b = 0;
@@ -30,7 +33,7 @@ function decodeBase91(text) {
     out.push((b | (v << n)) & 255);
   }
 
-  return Uint8Array(out);
+  return new Uint8Array(out);
 }
 
 async function decompressGzip(compressedUint8Array){
