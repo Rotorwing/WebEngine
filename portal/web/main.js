@@ -12,6 +12,8 @@ player = new Player(engine);
 player.bindMouseEvents(canvas);
 engine.camera = player.camera;
 
+havok = await PhysicsLoader.loadHavok();
+
 await engine.setup();
 await SMAAEffect.loadTextures(engine);
 

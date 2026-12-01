@@ -7,9 +7,13 @@ class TransformNode {
         this._parent = null;
         this._children = [];
         this._dirtyTransform = true;
+        this._frozenTransform = false;
+        this._unfreezable = false;
 
         this._worldMatrix = glMatrix.mat4.create();
         this._localMatrix = glMatrix.mat4.create();
+
+        this.onDisposeObservable = new Listenable();
     }
 
     get name() {
@@ -21,17 +25,17 @@ class TransformNode {
     }
 
     set position(value) {
-        this._dirtyTransform = true;
+        this.dirtyTransform()
         this._position = value;
     }
 
     set rotation(value) {
-        this._dirtyTransform = true;
+        this.dirtyTransform()
         this._rotation = value;
     }
 
     set scale(value) {
-        this._dirtyTransform = true;
+        this.dirtyTransform()
         this._scale = value;
     }
 
@@ -72,9 +76,26 @@ class TransformNode {
 
     dirtyTransform() {
         this._dirtyTransform = true;
+        if(this._unfreezable){
+            this._frozenTransform = false;
+        }
+    }
+
+    freeze(unfreezable){
+        this._unfreezable = unfreezable ?? false;
+        this._frozenTransform = false;
+        this.getWorldMatrix();
+        this._frozenTransform = true;
+    }
+
+    unfreeze(){
+        this._frozenTransform = true;
     }
 
     getWorldMatrix() {
+        if(this._frozenTransform){
+            return this._worldMatrix;
+        }
         glMatrix.mat4.identity(this._worldMatrix);
 
         if (this._parent) {
@@ -88,6 +109,9 @@ class TransformNode {
     }
 
     getLocalMatrix() {
+        if(this._frozenTransform){
+            return this._localMatrix;
+        }
         if(!this._dirtyTransform){
             return this._localMatrix;
         }
@@ -98,7 +122,32 @@ class TransformNode {
         return this._localMatrix;
     }
 
+    getWorldRotation(rotation){
+        rotation = rotation ?? glMatrix.quat.create();
+        if(!this.parent){
+            glMatrix.quat.copy(rotation, this._rotation);
+        }else{
+            glMatrix.quat.multiply(rotation, this.parent.getWorldRotation(), this._rotation);
+        }
+        
+        return rotation;
+    }
+
+    getWorldPosition(position){
+        position = position ?? glMatrix.vec3.create();
+        if(!this.parent){
+            glMatrix.quat.copy(position, this._position);
+        }
+        glMatrix.vec3.transformMat4(position, this._position, this.parent.getWorldMatrix());
+        
+        return position;
+    }
+
     getUniformBuffer(){
         return [...this.getWorldMatrix()]
+    }
+
+    dispose(){
+        this.onDisposeObservable.trigger(this);
     }
 }

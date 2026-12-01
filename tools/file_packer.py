@@ -61,17 +61,17 @@ def time_str(step_time):
 
 files = [
     # ["demoMesh", "./assets/glb/demoMesh-v2.glb"]
-    ["buttonMesh", "./assets/glb/button-v5.glb"],
-    ["cubeMesh", "./assets/glb/cube-v3.glb"],
-    ["level1Mesh", "./assets/glb/level1-v6.glb"]
-    ["doorMesh", "./assets/glb/door-v1.glb"]
+    ["buttonMesh", "./assets/glb/button-v5.glb", "./assets/js"],
+    ["cubeMesh", "./assets/glb/cube-v3.glb", "./assets/js"],
+    ["level1Mesh", "./assets/glb/level1-v6.glb", "./assets/js"]
+    ["doorMesh", "./assets/glb/door-v1.glb", "./assets/js"],
+    ["Havok", "./libs/HavokPhysics.wasm", "./src/physics"],
 ]
-
-dest = "./assets/js"
 
 for file in files:
     name = file[0]
     path = file[1]
+    dest = file[2]
     with open(path, "rb") as f:
         start_time = time()
         data = f.read()
