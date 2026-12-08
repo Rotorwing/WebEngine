@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo</title>
+
+    <style>
+        html, body {
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #010F0F;
+        }
+
+        #renderCanvas {
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        
+    </style>
+
+</head>
+<body>
+
+    <canvas id="renderCanvas"></canvas>
+
+    <!-- Libs -->
+    <script src = "/WebEnginehttps://cdn.jsdelivr.net/npm/gl-matrix@3.4.4/gl-matrix-min.min.js"></script>
+    <script src = "/WebEnginehttps://cdn.jsdelivr.net/gh/gchudnov/jpeg-asm@2.0.0/dist/jpegasm.js"></script>
+    
+    <!-- WebEngine -->
+     <!-- <script src = "/WebEngine/src/parts/util/Vector3.js"></script>
+     <script src = "/WebEngine/src/parts/util/Mat4.js"></script> -->
+     <script src = "/WebEngine/src/parts/util/TransformNode.js"></script>
+     <script src = "/WebEngine/src/parts/util/MeshData.js"></script>
+     <script src = "/WebEngine/src/parts/util/DataTools.js"></script>
+     <script src = "/WebEngine/src/parts/util/FileTools.js"></script>
+     <script src = "/WebEngine/src/parts/util/GLBLoader.js"></script>
+     <script src = "/WebEngine/src/parts/util/Listenable.js"></script>
+     <script src = "/WebEngine/src/parts/util/BindGroupResources.js"></script>
+     <script src = "/WebEngine/src/parts/util/BindGroupLayouts.js"></script>
+
+
+     <script src = "/WebEngine/src/parts/bounds/BoundingBase.js"></script>
+     <script src = "/WebEngine/src/parts/bounds/BoundingBox.js"></script>
+     <script src = "/WebEngine/src/parts/bounds/BoundingSphere.js"></script>
+     <script src = "/WebEngine/src/parts/bounds/Frustum.js"></script>
+     <script src = "/WebEngine/src/parts/bounds/BoundingIntersections.js"></script>
+
+
+     <script src = "/WebEngine/src/parts/memory/MemoryAutopacker.js"></script>
+     <script src = "/WebEngine/src/parts/memory/StandardBuffer.js"></script>
+     <script src = "/WebEngine/src/parts/memory/AutopackBuffer.js"></script>
+
+     <script src = "/WebEngine/src/parts/camera/Camera.js"></script>
+     <!-- <script src = "/WebEngine/src/parts/camera/OrbitCamera.js"></script> -->
+     <script src = "/WebEngine/src/parts/camera/FPSCamera.js"></script>
+
+     <script src = "/WebEngine/src/parts/mesh/Mesh.js"></script>
+     <script src = "/WebEngine/src/parts/mesh/Box.js"></script>
+     <script src = "/WebEngine/src/parts/mesh/Icosphere.js"></script>
+
+
+     <script src = "/WebEngine/src/parts/texture/MipGenerator.js"></script>
+     <script src = "/WebEngine/src/parts/texture/PlaceholderTextures.js"></script>
+     <script src = "/WebEngine/src/parts/texture/TextureBase.js"></script>
+     <script src = "/WebEngine/src/parts/texture/Texture.js"></script>
+     <script src = "/WebEngine/src/parts/texture/StorageTextureArray.js"></script>
+     <script src = "/WebEngine/src/parts/texture/RenderTexture.js"></script>
+     <script src = "/WebEngine/src/parts/texture/DepthTexture.js"></script>
+     
+     <script src = "/WebEngine/src/parts/shader/Shader.js"></script>
+     <script src = "/WebEngine/src/parts/shader/ComputeShader.js"></script>
+     <script src = "/WebEngine/src/parts/shader/EffectShader.js"></script>
+     <script src = "/WebEngine/src/parts/shader/DeferredShader.js"></script>
+     <script src = "/WebEngine/src/parts/shader/VolumeMaskShader.js"></script>
+
+     <script src = "/WebEngine/src/parts/material/Material.js"></script>
+     <script src = "/WebEngine/src/parts/material/StandardDeferredMaterial.js"></script>
+
+     <script src = "/WebEngine/src/parts/effects/Effect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/ComputeEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/output/OutputEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/output/OutputEffectShader.js"></script>
+     <script src = "/WebEngine/src/parts/effects/clear/ClearEffect.js"></script>
+
+     <script src = "/WebEngine/src/parts/effects/smaa/SMAAEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/smaa/SMAAEdgeEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/smaa/SMAAEdgeEffectShader.js"></script>
+     <script src = "/WebEngine/src/parts/effects/smaa/SMAACalculationEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/smaa/SMAACalculationEffectShader.js"></script>
+     <script src = "/WebEngine/src/parts/effects/smaa/SMAABlendingEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/smaa/SMAABlendingEffectShader.js"></script>
+     <script src = "/WebEngine/src/parts/effects/smaa/smaaTextures.js"></script>
+
+
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPDeinterleaveEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPDeinterleaveShader.js"></script>
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPAOEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPAOShader.js"></script>
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPInterleaveEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPInterleaveShader.js"></script>
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPBlurEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPBlurShader.js"></script>
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPBlendEffect.js"></script>
+     <script src = "/WebEngine/src/parts/effects/hbaop/HBAOPBlendShader.js"></script>
+
+     <script src = "/WebEngine/src/parts/lights/base/LightBase.js"></script>
+     <script src = "/WebEngine/src/parts/lights/base/LightEffect.js"></script>
+     <script src = "/WebEngine/src/parts/lights/point/PointLight.js"></script>
+     <script src = "/WebEngine/src/parts/lights/point/PointLightShader.js"></script>
+     <script src = "/WebEngine/src/parts/lights/spot/SpotLight.js"></script>
+
+     <script src = "/WebEngine/src/engine/WebEngine.js"></script>
+
+     <!-- Debug -->
+     <script src = "/WebEngine/src/debug/DebugDynamicElementList.js"></script>
+     <script src = "/WebEngine/src/debug/DebugPanel.js"></script>
+     <script src = "/WebEngine/src/debug/DebugSection.js"></script>
+     <script src = "/WebEngine/src/debug/DebugItem.js"></script>
+     <script src = "/WebEngine/src/debug/DebugNumber.js"></script>
+     <script src = "/WebEngine/src/debug/DebugMemoryBuffer.js"></script>
+     <script src = "/WebEngine/src/debug/DebugStylesheet.js"></script>
+
+     <!-- Physics -->
+     <script src = "/WebEngine/src/physics/HavokPhysics_umd.js"></script>
+     <script src = "/WebEngine/src/physics/Havok-0.js"></script>
+     <script src = "/WebEngine/src/physics/PhysicsLoader.js"></script>
+
+    <!-- Extra Libs -->
+
+
+
+    <!-- Shaders -->
+    <!--
+    <script src = "/WebEngine/src/GIShader.js"></script>
+    -->
+
+    <!-- JS Packed Shaders -->
+
+    <!-- JS Packed Textures -->
+    <!-- <script src = "/WebEngine/Textures/brdf.js"></script> -->
+
+    <!-- Packed Models -->
+
+    <script src = "/WebEngine/assets/js/buttonMesh-0.js"></script>
+    <script src = "/WebEngine/assets/js/cubeMesh-0.js"></script>
+    <script src = "/WebEngine/assets/js/level1Mesh-0.js"></script>
+    <script src = "/WebEngine/assets/js/doorMesh-0.js"></script>
+
+    <!-- Plugins -->
+
+    <!-- Effectes -->
+
+    <!-- Materials -->
+
+    <!-- Utilities -->
+
+    <!-- Game -->
+     <script src = "/WebEngine/portal/game/core/game.js"></script>
+
+     <script src = "/WebEngine/portal/game/entities/EntityBase.js"></script>
+     <script src = "/WebEngine/portal/game/entities/ButtonEntity.js"></script>
+     <script src = "/WebEngine/portal/game/entities/CubeEntity.js"></script>
+     <script src = "/WebEngine/portal/game/entities/DoorEntity.js"></script>
+     <script src = "/WebEngine/portal/game/entities/PortalEntity.js"></script>
+     
+     <script src = "/WebEngine/portal/game/player/Player.js"></script>
+     <script src = "/WebEngine/portal/game/player/PortalGun.js"></script>
+
+     <!-- <script src = "/WebEngine/portal/game/utilities/"></script> -->
+
+    <!-- Levels -->
+     <script src = "/WebEngine/portal/game/levels/LevelBase.js"></script>
+     <script src = "/WebEngine/portal/game/levels/Level1.js"></script>
+
+    <!-- Assets -->
+
+    <script src = "/WebEngine/portal/web/main.js"></script>
+</body>
+</html>
