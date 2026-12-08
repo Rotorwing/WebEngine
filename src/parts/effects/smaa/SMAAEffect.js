@@ -89,10 +89,10 @@ class SMAAEffect {
         this.blendEffect.setup(this.blendRenderTexture, sourceTexture, destinationTexture, this.sharedUniforms);
     }
 
-    render(commandEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null){
-        this.edgeDetectionEffect.render(commandEncoder, engine, globalBindGroup, vertexIndex, alterPass);
-        this.calculationEffect.render(commandEncoder, engine, globalBindGroup, vertexIndex, alterPass);
-        this.blendEffect.render(commandEncoder, engine, globalBindGroup, vertexIndex, alterPass);
+    render(commandEncoder, engine){
+        this.edgeDetectionEffect.render(commandEncoder, engine);
+        this.calculationEffect.render(commandEncoder, engine);
+        this.blendEffect.render(commandEncoder, engine);
     }
 
     onResize(engine){

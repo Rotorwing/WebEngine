@@ -31,8 +31,8 @@ class SMAAEdgeEffect extends Effect {
         this._build();
     }
 
-    renderWithPass(passEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null, callOnRender=true){
-        super.renderWithPass(passEncoder, engine, null, vertexIndex, alterPass, callOnRender);
+    computeWithPass(passEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null, callOnRender=true){
+        super.computeWithPass(passEncoder, engine, null, vertexIndex, alterPass, callOnRender);
     }
 
     onRender(engine){

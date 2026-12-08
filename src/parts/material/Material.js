@@ -158,10 +158,10 @@ class Material {
 }
 
 class Uniform {
-    constructor(name, binding, device, data, size){
+    constructor(name, device, data){
         this.name = name;
-        this.binding = binding;
-        this.size = size;
+        // this.binding = binding;
+        this.size = data.byteLength;
         this.data = data;
 
         this.buffer = device.createBuffer({

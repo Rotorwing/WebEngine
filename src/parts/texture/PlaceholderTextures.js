@@ -5,7 +5,7 @@ class PlaceholderTextures {
     static grayTexture = null;
 
     static buildTexture(name, color, engine) {
-        const tex = new Texture(name, { width: 1, height: 1 }, "rgba8unorm", engine, "nearest", "clamp-to-edge");
+        const tex = new Texture(name, { width: 1, height: 1 }, "rgba8unorm-srgb", engine, "nearest", "clamp-to-edge");
         const texData = new Uint8Array([
             color[0], color[1], color[2], color[3]
         ]);

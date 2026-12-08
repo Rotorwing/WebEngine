@@ -36,7 +36,7 @@ class ClearEffect extends Effect {
         super.render(commandEncoder, engine, null, 0, null);
     }
 
-    renderWithPass(passEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null, callOnRender=true){
+    computeWithPass(passEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null, callOnRender=true){
         // no need to set bind groups for clear effect
     }
 

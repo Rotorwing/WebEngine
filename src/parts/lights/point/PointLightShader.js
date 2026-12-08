@@ -113,6 +113,7 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     // return vec4f(deferred0Color.rgb, 1.0);
     // return mix(vec4f(deferred0Color.rgb, 1.0), vec4f(deferred1Color.rgb, 1.0), step(0.1, input.uv.x));
     // return vec4f(vec3f(positionW), 1.0);
+    // return vec4(lightColor*0.3, 1.0);
     return finalColor;
 }
 `);
@@ -156,50 +157,20 @@ pointLightShader.onBuildPipeline = (shader, engine)=>{
     shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
         label: "Local Bind Group Layout",
         entries: [
-            // {
-            //     binding: 0, // fragmentUniforms
-            //     visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-            //     buffer: { type: "uniform" }
-            // },
-            {
-                binding: 0, // deferredTarget0
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            },
-            {
-                binding: 1, // deferredTarget0 Sampler
-                visibility: GPUShaderStage.FRAGMENT,
-                sampler: { type: "filtering" }
-            },
-            {
-                binding: 2, // deferredTarget1
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            },
-            {
-                binding: 3, // deferredTarget1 Sampler
-                visibility: GPUShaderStage.FRAGMENT,
-                sampler: { type: "filtering" }
-            },
-            {
-                binding: 4, // deferredTarget2
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            },
-            {
-                binding: 5, // deferredTarget2 Sampler
-                visibility: GPUShaderStage.FRAGMENT,
-                sampler: { type: "filtering" }
-            },
-            {
-                binding: 6, // depthTexture
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "depth", viewDimension: "2d", multisampled: false }
-            },
+            BindGroupLayouts.Texture2D(0), // deferredTarget0
+            BindGroupLayouts.Sampler(1),   // deferredTarget0 Sampler
+
+            BindGroupLayouts.Texture2D(2), // deferredTarget1
+            BindGroupLayouts.Sampler(3),   // deferredTarget1 Sampler
+
+            BindGroupLayouts.Texture2D(4), // deferredTarget2
+            BindGroupLayouts.Sampler(5),   // deferredTarget2 Sampler
+
+            BindGroupLayouts.TextureDepth2D(6), // depthTexture
         ]
     });
 
-    console.log('layout', shader.pipelineSettings.layout);
+    // console.log('layout', shader.pipelineSettings.layout);
 
     shader.pipelineSettings.layout = device.createPipelineLayout({
         label: "Composite Pipeline Layout",
@@ -210,7 +181,7 @@ pointLightShader.onBuildPipeline = (shader, engine)=>{
     });
 
 
-    console.log('layout', shader.pipelineSettings.layout);
+    // console.log('layout', shader.pipelineSettings.layout);
 
 }
 

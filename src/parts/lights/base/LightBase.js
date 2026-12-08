@@ -75,11 +75,11 @@ class LightBase extends Mesh {
         this.effect.stencilView = view;
     }
 
-    _renderVolume(commandEncoder, engine, globalBindGroup){
+    _renderVolume(commandEncoder, engine){
         const GPUBuffers = engine.GPUBuffers;
         const passEncoder = commandEncoder.beginRenderPass(this.volumeRenderDescriptor);
         passEncoder.setPipeline(this._volumeShader.pipeline);
-        passEncoder.setBindGroup(0, globalBindGroup);
+        passEncoder.setBindGroup(0, this._engine.sceneBindGroup);
 
         passEncoder.setVertexBuffer(0, GPUBuffers['positions'].buffer, this._volumeMeshData.indexes.positions * Float32Array.BYTES_PER_ELEMENT);
         passEncoder.setIndexBuffer(GPUBuffers['indices'].buffer, 'uint16', this._volumeMeshData.indexes.indices * Uint16Array.BYTES_PER_ELEMENT);
@@ -90,16 +90,16 @@ class LightBase extends Mesh {
 
     }
 
-    render(commandEncoder, engine, globalBindGroup){
+    render(commandEncoder, engine){
         if(this._volumeMeshData){
-            this._renderVolume(commandEncoder, engine, globalBindGroup);
+            this._renderVolume(commandEncoder, engine);
         }
 
-        this.effect.render(commandEncoder, engine, globalBindGroup, this.uniformIndex/4);
+        this.effect.render(commandEncoder, engine, this.uniformIndex/4);
     }
 
-    renderWithPass(passEncoder, engine, globalBindGroup){
-        this.effect.renderWithPass(passEncoder, engine, globalBindGroup, this.uniformIndex/4);
+    renderWithPass(passEncoder, engine){
+        this.effect.renderWithPass(passEncoder, engine, this.uniformIndex/4);
     }
 
     onResize(engine){

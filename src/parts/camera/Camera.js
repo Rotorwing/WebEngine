@@ -3,7 +3,7 @@ class Camera extends TransformNode {
         super(name);
         this._fov = 45;
         this._near = 0.1;
-        this._far = 1000;
+        this._far = 100;
         this._aspect = 1.0;
 
         this._updateFrustum();

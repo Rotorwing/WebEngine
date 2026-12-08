@@ -11,17 +11,17 @@ class ButtonEntity extends EntityBase {
     }
 
 
-    constructor(mesh){
-        super(mesh);
-        this.pressedEvent = new Event();
-        this.releasedEvent = new Event();
+    constructor(engine){
+        super(engine);
+        this.pressedEvent = new Listenable();
+        this.releasedEvent = new Listenable();
 
         this.wasPressed = false;
 
         this.baseCollider = null;
         this.buttonPart = null;
 
-        for(let child of this.mesh.children){
+        for(let child of this.root.children){
             if(child.name.includes("Collider")){
                 this.baseCollider = child;
             }
@@ -30,7 +30,7 @@ class ButtonEntity extends EntityBase {
             }
         }
         
-        mesh._engine.onBeforeRender.addListener(()=>{
+        engine.onBeforeRender.addListener(()=>{
             this._update();
         });
     }
@@ -48,8 +48,8 @@ class ButtonEntity extends EntityBase {
     }
 
     isPressed(){
-        if(!this.mesh.buttonPart) return false;
-        const currentPos = this.mesh.buttonPart.position.y;
+        if(!this.root.buttonPart) return false;
+        const currentPos = this.root.buttonPart.position.y;
         return currentPos <= ButtonEntity.triggerThreshold;
     }
 }

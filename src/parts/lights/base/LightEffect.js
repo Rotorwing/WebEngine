@@ -29,21 +29,33 @@ class LightEffect extends Effect {
     setup(deferred0, deferred1, deferred2, deferredDepth){
         const device = this._engine.device;
 
-        console.log("Light setup with deferred targets", deferred0, deferred1, deferred2, deferredDepth);
+        // console.log("Light setup with deferred targets", deferred0, deferred1, deferred2, deferredDepth);
         
         const linearSampler = device.createSampler({
             magFilter: 'linear',
             minFilter: 'linear',
             mipmapFilter: 'linear',
         });
-        this._addInputTexture("deferredTarget0", 0, deferred0, linearSampler);
-        this._addInputTexture("deferredTarget1", 2, deferred1, linearSampler);
-        this._addInputTexture("deferredTarget2", 4, deferred2, linearSampler);
-        this._addInputTexture("deferredTargetD", 6, deferredDepth, null, 'depthView');
+        this.bindTextureView(0, deferred0.view)
+        this.bindTextureSampler(1, linearSampler);
 
-        console.log('renderDescriptor', this.renderDescriptor);
+        this.bindTextureView(2, deferred1.view)
+        this.bindTextureSampler(3, linearSampler);
+
+        this.bindTextureView(4, deferred2.view)
+        this.bindTextureSampler(5, linearSampler);
+
+        this.bindTextureView(6, deferredDepth.depthView)
+        // this.bindTextureSampler(7, linearSampler);
+
+        // console.log('renderDescriptor', this.renderDescriptor);
 
         this._build();
+    }
+
+    setBindGroups(passEncoder){
+        passEncoder.setBindGroup(0, this._engine.sceneBindGroup);
+        passEncoder.setBindGroup(1, this._bindGroup);
     }
 
     onRender(engine){

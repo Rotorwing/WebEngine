@@ -1,6 +1,6 @@
 class OutputEffect extends Effect {
     constructor(name, engine, shader) {
-        super(name, engine, shader);
+        super(name, engine, shader ?? ShaderStore.shaders['outputEffectShader']);
 
         this.renderDescriptor = {
             colorAttachments: [
@@ -24,13 +24,9 @@ class OutputEffect extends Effect {
     setup(sourceTexture){
         const device = this._engine.device;
 
-        this._addInputTexture("renderResult", 0, sourceTexture, null);
+        this.bindTextureView(0, sourceTexture.view);
 
         this._build();
-    }
-
-    renderWithPass(passEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null, callOnRender=true){
-        super.renderWithPass(passEncoder, engine, null, vertexIndex, alterPass, callOnRender);
     }
 
     onRender(engine){
@@ -39,25 +35,5 @@ class OutputEffect extends Effect {
         const colorTexture = engine._context.getCurrentTexture();
         this.renderDescriptor.colorAttachments[0].view = colorTexture.createView();
 
-        // this.setTexture("deferredTarget0", 0, this.renderTargets[0]);
-        // this.setTexture("deferredTarget1", 1, this.renderTargets[1]);
-        // this.setTexture("deferredTarget2", 2, this.renderTargets[2]);
-        // this.setTexture("deferredTargetD", 3, this.renderTargets[3]);
     }
-
-    // onResize(engine){
-    //     this.renderTargets[0].texture = this._engine.deferredRenderTargets[4].view
-
-    //     this.build();
-    // }
 }
-
-
-/*
-Attachment state of [RenderPipeline "outputEffectShader_pipeline"] is not compatible with [RenderPassEncoder (unlabeled)].
-[RenderPassEncoder (unlabeled)] expects an attachment state of                 { colorTargets: [0={format:TextureFormat::BGRA8Unorm}], sampleCount: 1 }.
-[RenderPipeline "outputEffectShader_pipeline"] has an attachment state of { colorTargets: [0={format:TextureFormat::BGRA8Unorm}], depthStencilFormat: TextureFormat::Depth24PlusStencil8, sampleCount: 1 }.
- - While encoding [RenderPassEncoder (unlabeled)].SetPipeline([RenderPipeline "outputEffectShader_pipeline"]).
- - While finishing [CommandEncoder (unlabeled)].
-
- */

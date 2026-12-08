@@ -56,6 +56,11 @@ class TransformNode {
     }
 
     set parent(node) {
+        if(node == null){
+            this.removeParent();
+            return;
+        }
+        if(! (node instanceof TransformNode)){ throw Error("Parent must be a Transform Node not "+node)}
         if(node == this._parent){return;}
 
         if(this._parent){
@@ -66,12 +71,29 @@ class TransformNode {
             node.children.push(this);
         }
     }
+    removeParent(){
+        if(this._parent){
+            this._parent.children.pop(this);
+            this._parent = null;
+        }
+    }
     get children(){
         return this._children;
     }
 
     addChild(node){
         node.parent = this;
+    }
+
+    getAllDescendants(){
+        let allChildren = [];
+        for(let child of this.children){
+            allChildren.push(child);
+            if(child instanceof TransformNode){
+                allChildren.push(...child.getAllDescendants());
+            }
+        }
+        return allChildren;
     }
 
     dirtyTransform() {
@@ -149,5 +171,37 @@ class TransformNode {
 
     dispose(){
         this.onDisposeObservable.trigger(this);
+    }
+
+
+    clone(suffix, parent){
+        const node = this._makeShallowDuplicate(this.name+suffix);
+        node.parent = parent ?? null;
+        return node;
+    }
+    _makeShallowDuplicate(name){
+        const newNode = new TransformNode(name);
+        this.copyTransform(this, newNode);
+        return newNode;
+    }
+    copyTransform(src, dst){
+        dst._position = glMatrix.vec3.clone(src._position);
+        dst._rotation = glMatrix.quat.clone(src._rotation);
+        dst._scale = glMatrix.vec3.clone(src._scale);
+        dst._dirtyTransform = true;
+        dst._frozenTransform = src._frozenTransform;
+        dst._unfreezable = src._unfreezable;
+    }
+
+    cloneDeep(suffix, parent){
+        const node = this.clone(suffix, parent);
+        for (const child of this.children){
+            if(child instanceof TransformNode){
+                const childClone = child.cloneDeep(suffix, node);
+                childClone.parent = node;
+            }
+        }
+        
+        return node;
     }
 }

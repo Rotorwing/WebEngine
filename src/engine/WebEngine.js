@@ -28,10 +28,10 @@ class WebEngine {
         this.materials = [];
         this.meshData = [];
 
-        this.vertexBufferSize = 20*1024; // 20KB  // 1024 * 1024; // 1MB
+        this.vertexBufferSize = 100*1024; // 100KB  // 1024 * 1024; // 1MB
         this.objectDataStorageBufferSize = 20*1024; // 20KB  // 1024 * 1024; // 1MB
         this.objectDataStorageBufferBlockSize = 28; // must be multiple of 4
-        this.globalUniformBufferSize = 32 * Float32Array.BYTES_PER_ELEMENT; // 32 floats for global uniforms
+        this.globalUniformBufferSize = 16*4 * Float32Array.BYTES_PER_ELEMENT; // 32 floats for global uniforms
 
         this.GPUBuffers = {};
         this.debugInfo = {
@@ -263,11 +263,11 @@ class WebEngine {
     }
 
     _setupBuffers(){
-        this._addBuffer('positions', this.vertexBufferSize, Float32Array, GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST);
-        this._addBuffer('normals', this.vertexBufferSize, Float32Array, GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST);
-        this._addBuffer('uvs', this.vertexBufferSize, Float32Array, GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST);
-        this._addBuffer('indices', this.vertexBufferSize, Uint16Array, GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST);
-        this._addBuffer('uniforms', this.objectDataStorageBufferSize, Float32Array, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
+        this._addBuffer('positions', this.vertexBufferSize, Float32Array, GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC);
+        this._addBuffer('normals', this.vertexBufferSize, Float32Array, GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST)| GPUBufferUsage.COPY_SRC;
+        this._addBuffer('uvs', this.vertexBufferSize, Float32Array, GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST| GPUBufferUsage.COPY_SRC);
+        this._addBuffer('indices', this.vertexBufferSize, Uint16Array, GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST| GPUBufferUsage.COPY_SRC);
+        this._addBuffer('uniforms', this.objectDataStorageBufferSize, Float32Array, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST| GPUBufferUsage.COPY_SRC);
 
         this.GPUBuffers['sceneUniforms'] = new StandardBuffer('sceneUniforms', this._device, this.globalUniformBufferSize, Float32Array, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
 
@@ -300,32 +300,20 @@ class WebEngine {
             WebEngine.sceneBindGroupLayout = this._device.createBindGroupLayout({
                 label: "Global Bind Group Layout",
                 entries: [
-                    {
-                        binding: 0,
-                        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-                        buffer: { type: "uniform" }
-                    },
-                    {
-                        binding: 1,
-                        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-                        buffer: { type: "read-only-storage" }
-                    }
+                    BindGroupLayouts.Uniform(0),
+                    BindGroupLayouts.GlobalUniformBuffer(1)
                 ],
             });
         }
 
+        const sceneBindGroupResources = new BindGroupResources();
+        sceneBindGroupResources.addBuffer(0, this.GPUBuffers['sceneUniforms'].buffer);
+        sceneBindGroupResources.addBuffer(1, this.GPUBuffers['uniforms'].buffer);
+
         this.sceneBindGroup = this._device.createBindGroup({
+            label: "Global Bind Group",
             layout: WebEngine.sceneBindGroupLayout,
-            entries: [
-                {
-                    binding: 0,
-                    resource: { buffer: this.GPUBuffers['sceneUniforms'].buffer }
-                },
-                {
-                    binding: 1,
-                    resource: { buffer: this.GPUBuffers['uniforms'].buffer }
-                }
-            ]
+            entries: sceneBindGroupResources.getEntries()
         });
     }
 
@@ -340,12 +328,16 @@ class WebEngine {
             effect.setup();
         }
 
-        const smaaEffect = new SMAAEffect("smaa", this, ShaderStore.shaders['SMAAEffectShader']);
-        smaaEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PING], this.deferredRenderTargets[WebEngine.EFFECT_PONG]);
-        this.effects.push(smaaEffect);
+        const ssaoEffect = new HBAOPEffect("hbao", this);
+        ssaoEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PING], this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D], this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_1], this.deferredRenderTargets[WebEngine.EFFECT_PONG]);
+        this.effects.push(ssaoEffect);
 
-        const outputEffect = new OutputEffect("output",this, ShaderStore.shaders['outputEffectShader'])
-        outputEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PONG]);
+        // const smaaEffect = new SMAAEffect("smaa", this);
+        // smaaEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PING], this.deferredRenderTargets[WebEngine.EFFECT_PONG]);
+        // this.effects.push(smaaEffect);
+
+        const outputEffect = new OutputEffect("output",this)
+        outputEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PONG]); //EFFECT_PONG EFFECT_PING
         this.effects.push(outputEffect);
     }
 
@@ -646,12 +638,22 @@ class WebEngine {
     }
 
     _updateGlobalUniforms(){
-        const globalUniformData = new Float32Array(32); // Assuming we need 16 floats for the viewProj matrix
+        const globalUniformData = new Float32Array(16*4); // Assuming we need 16 floats for the viewProj matrix
         const viewProj = this._camera.getViewProjectionMatrix();
         globalUniformData.set(viewProj, 0);
 
         const worldInverse = this._camera.getInverseViewProjectionMatrix();
-        globalUniformData.set(worldInverse, 16); 
+        globalUniformData.set(worldInverse, 16);
+
+        const proj = this._camera.getProjectionMatrix();
+        const invProj = glMatrix.mat4.create();
+        glMatrix.mat4.invert(invProj, proj);
+        // globalUniformData.set(invProj, 32); 
+        globalUniformData.set(proj, 32); 
+
+        const view = this._camera.getViewMatrix();
+        // globalUniformData.set(invProj, 32); 
+        globalUniformData.set(view, 48); 
 
         // this._device.queue.writeBuffer(this.globalUniformBuffer, 0, globalUniformData);
         this.GPUBuffers['sceneUniforms'].write(globalUniformData, 0);
@@ -727,7 +729,7 @@ class WebEngine {
             // light.effect.updateUniforms();
             this._writeNodeDataToBuffer(light);
             // light.renderWithPass(passEncoder, this, this.globalBindGroup);
-            light.render(commandEncoder, this, this.sceneBindGroup);
+            light.render(commandEncoder, this);
             this.debugInfo.lightDraws ++;
         }
         // passEncoder.end();
@@ -736,7 +738,8 @@ class WebEngine {
     _renderEffects(commandEncoder){
 
         for(const effect of this.effects){
-            effect.render(commandEncoder, this, this.sceneBindGroup);
+            // console.log('SCENE BIND GROUP', this.sceneBindGroup);
+            effect.render(commandEncoder, this);
             // effect.onRender(this);
             
             // const passEncoder = commandEncoder.beginRenderPass(effect.renderDescriptor);

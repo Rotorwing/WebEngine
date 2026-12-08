@@ -49,15 +49,11 @@ class Mesh extends TransformNode {
                 this.material ? this.material.uniformIndex/4:0, 0,0,0]
     }
 
-    clone(name, keepParent){
-        const mesh = new Mesh(name, this._engine, this._meshData, this._material);
-        // mesh._bounds = this._bounds.clone();
-        if(keepParent){
-            mesh.parent = this.parent;
-        }else{
-            mesh.parent = null;
-        }
-        mesh._bounds.parent = mesh;
-        return mesh;
+    _makeShallowDuplicate(name){
+        const newMesh = new Mesh(name, this._engine, this._meshData, this._material);
+        this.copyTransform(this, newMesh);
+        newMesh._bounds.parent = newMesh;
+        return newMesh;
     }
+
 }

@@ -1,4 +1,4 @@
-class Effect extends Material {
+class Effect {
     /*
     static meshDataArrays = {
         positions: new Float32Array([
@@ -52,15 +52,12 @@ class Effect extends Material {
     }*/
 
     constructor(name, engine, shader) {
-        super(name, engine, shader);
-        // this._name = name;
-        // this._engine = engine;
-        // this._shader = shader;
-
-        this.inputTextures = {};
-        this.outputTextures = {};
+        this._engine = engine;
+        this._shader = shader;
+        this._name = name;
 
         this._bindGroup = null;
+        this._bindGroupResources = new BindGroupResources();
 
         this.renderDescriptor = {
             colorAttachments: [
@@ -81,46 +78,73 @@ class Effect extends Material {
         };
     }
 
-    _addInputTexture(name, binding, texture=null, sampler=null, viewKey=null){
-        this.inputTextures[name] = this.addTexture(name, binding, texture, sampler, viewKey);
+    bindTextureView(binding, texture){
+        this._bindGroupResources.addTextureView(binding, texture);
+    }
+    bindTextureSampler(binding, texture){
+        this._bindGroupResources.addTextureSampler(binding, texture);
+    }
+    bindUniform(binding, buffer){
+        this._bindGroupResources.addUniform(binding, buffer);
     }
 
-    _addOutputTexture(name, binding, texture=null, sampler=null, viewKey=null){
-        this.outputTextures[name] = texture;
-        // this.outputTextures[name] = this.addTexture(name, binding, texture, sampler, viewKey);
+    updateTextureView(binding, texture){
+        this._bindGroupResources.updateTextureView(binding, texture);
+    }
+    updateTextureSampler(binding, texture){
+        this._bindGroupResources.updateTextureSampler(binding, texture);
+    }
+    updateUniform(binding, texture){
+        this._bindGroupResources.updateUniform(binding, texture);
     }
 
-    setInputTexture(name, texture){
-        this.setTexture(name, texture);
+    update(){
+        this._build();
+    }
+    setup(){ // Override this method in subclasses to set up uniforms and textures
+        this._build();
+    }
+    _build(){
+        this._buildBindGroup();
+    }
+    _buildBindGroup(){
+        console.log(this._bindGroupResources.getEntries());
+        this._bindGroup = this._engine.device.createBindGroup({
+            label: `${this._name} Bind Group`,
+            layout: this._shader.localBindGroupLayout,
+            entries: this._bindGroupResources.getEntries()
+        });
     }
 
-    setOutputTexture(name, texture){
-        // this.setTexture(name, texture);
-        this.outputTextures[name] = texture;
-    }
-
-    render(commandEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null){
+    render(commandEncoder, engine, vertexIndex=0, alterPass=null){
         this.onRender(engine);
         // if(this.name.includes("output") && !this.asbs){ console.log("descriptor", this.renderDescriptor); this.asbs = 1; }
         const passEncoder = commandEncoder.beginRenderPass(this.renderDescriptor);
         // passEncoder.setStencilReference(1);
-        this.renderWithPass(passEncoder, engine, globalBindGroup, vertexIndex, alterPass, false);
+        this.computeWithPass(passEncoder, engine, vertexIndex, alterPass, false);
 
         passEncoder.end();
     }
 
-    renderWithPass(passEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null, callOnRender=true){
+    setBindGroups(passEncoder){
+        // This gets overridden to set whatever binding are needed for this effect!
+        passEncoder.setBindGroup(0, this._bindGroup);
+    }
+
+    computeWithPass(passEncoder, engine, vertexIndex=0, alterPass=null, callOnRender=true){
         if(callOnRender){
             this.onRender(engine);
         }
 
         passEncoder.setPipeline(this._shader.pipeline);
-        if(globalBindGroup){
-            passEncoder.setBindGroup(0, globalBindGroup);
-            passEncoder.setBindGroup(1, this._bindGroup);
-        }else{
-            passEncoder.setBindGroup(0, this._bindGroup);
-        }
+        // if(globalBindGroup){
+        //     passEncoder.setBindGroup(0, globalBindGroup);
+        //     passEncoder.setBindGroup(1, this._bindGroup);
+        // }else{
+        //     passEncoder.setBindGroup(0, this._bindGroup);
+        // }
+
+        this.setBindGroups(passEncoder); 
 
         if(alterPass){
             alterPass(passEncoder);
@@ -152,12 +176,4 @@ class Effect extends Material {
         return this._name;
     }
 
-    // _buildBindGroup(){
-    //     if(this._shader.localBindGroupLayout){
-    //         this._bindGroup = this._engine.device.createBindGroup({
-    //             layout: this._shader.localBindGroupLayout,
-    //             entries: this._getBindGroupEntries()
-    //         });
-    //     }
-    // }
 }

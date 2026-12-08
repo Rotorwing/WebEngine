@@ -32,7 +32,7 @@ class FPSCamera extends Camera {
         this._rotationY -= movementX * this.sensitivity.x * this.engine.getDeltaTime() / this.engine.getRenderWidth();
         this._rotationX -= movementY * this.sensitivity.y * this.engine.getDeltaTime() / this.engine.getRenderHeight();
 
-        this._rotationX = Math.min(Math.max(-1, this._rotationX), 1);
+        this._rotationX = Math.min(Math.max(-1.5, this._rotationX), 1);
 
         // console.log(this._rotationX, this._rotationY);
         this._updatePosition();

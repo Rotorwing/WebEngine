@@ -1,0 +1,68 @@
+const HBAOPBlendEffectShader = new EffectShader("HBAOPBlendEffectShader",
+/* glsl */ `
+
+struct VertexOutput {
+    @builtin(position) position : vec4<f32>,
+    @location(1) uv : vec2<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vi: u32) -> VertexOutput {
+    // vi = 0,1,2  ->  uv = (0,0), (2,0), (0,2)
+    let uv = vec2f(f32((vi << 1u) & 2u), f32(vi & 2u));
+
+    var out: VertexOutput;
+    out.position = vec4f(uv * 2.0 - 1.0, 0.0, 1.0);
+    out.uv = vec2f(uv.x, 1.0 - uv.y); // flip Y so uv (0,0) is top-left, matching texture space
+    return out;
+}
+
+/* FRAGMENT */
+
+// @group(0) @binding(0) var renderSampler: sampler;
+@group(0) @binding(0) var colorTexture: texture_2d<f32>;
+@group(0) @binding(1) var aoTexture: texture_2d<f32>;
+// @group(0) @binding(1) var inputSampler: sampler;
+
+@fragment
+fn fs_main(input: VertexOutput) -> @location(0) vec4f {
+    // let color = textureSampleLevel(colorTexture, inputSampler, newUV, 0.0).r;
+    // let ao = textureSampleLevel(aoTexture, inputSampler, newUV, 0.0).r;
+    let size = vec2f(textureDimensions(colorTexture));
+    let color = textureLoad(colorTexture, vec2i(input.uv * size), 0);
+    let ao = textureLoad(aoTexture, vec2i(input.uv * size), 0).r;
+
+
+    // return vec4f(vec3(ao*ao+0.1), 1.0);
+    return vec4f(color.rgb*vec3(ao*ao+0.1), 1.0);
+}
+`);
+
+HBAOPBlendEffectShader.pipelineSettings.fragment.targets = [
+    {format: "rgba16float"},
+]
+HBAOPBlendEffectShader.pipelineSettings.depthStencil = undefined;
+
+HBAOPBlendEffectShader.onBuildPipeline = (shader, engine)=>{
+    const device = engine.device;
+
+    shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
+        label: "HBAO+ Blur Bind Group Layout",
+        entries: [
+            BindGroupLayouts.Texture2D(0),
+            // BindGroupLayouts.Sampler(1),
+            BindGroupLayouts.Texture2D(1),
+        ]
+    });
+
+    shader.pipelineSettings.layout = device.createPipelineLayout({
+        label: "HBAO+ Blur Pipeline Layout",
+        bindGroupLayouts: [
+            shader.localBindGroupLayout          // @group(0)
+        ]
+    });
+
+
+}
+
+ShaderStore.addShader(HBAOPBlendEffectShader);

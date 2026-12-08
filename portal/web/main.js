@@ -19,38 +19,43 @@ await SMAAEffect.loadTextures(engine);
 
 // const glbNodes = await GLBLoader.loadBase64Async(window.demoMeshv2Glb, engine);
 // const glbNodes = await GLBLoader.loadZLibAsync(window.assets['demoMesh'], engine);
-const [buttonModes, cubeNodes, level1Nodes] = await Promise.all([
-    GLBLoader.loadZLibAsync(window.assets['buttonMesh'], engine),
-    GLBLoader.loadZLibAsync(window.assets['cubeMesh'], engine),
-    GLBLoader.loadZLibAsync(window.assets['level1Mesh'], engine),
+const [buttonModes, cubeNodes, doorNodes] = await Promise.all([
+    ButtonEntity.load(engine),
+    CubeEntity.load(engine),
+    DoorEntity.load(engine),
 ]);
-for (const node of buttonModes) {
-    engine.addMesh(node);
-}
-for (const node of cubeNodes) {
-    engine.addMesh(node);
-}
-for (const node of level1Nodes) {
-  if(node.name.includes("Spawner") || 
-     node.name.includes("gi-") || 
-     node.name.includes("Collider")){
-    continue;
-  }
-    engine.addMesh(node);
-}
+// for (const node of buttonModes) {
+//     engine.addMesh(node);
+// }
+// for (const node of cubeNodes) {
+//     engine.addMesh(node);
+// }
+// for (const node of doorNodes) {
+//     engine.addMesh(node);
+// }
+// for (const node of level1Nodes) {
+//   if(node.name.includes("Spawner") || 
+//      node.name.includes("gi-") || 
+//      node.name.includes("Collider")){
+//     continue;
+//   }
+//     engine.addMesh(node);
+// }
+level = new Level1(engine);
+await level.load();
 
 engine.camera.position = glMatrix.vec3.fromValues(1, 4, 5);
 engine.camera.lookAt(glMatrix.vec3.fromValues(0, 0, 0));
 
 
-light = new PointLight("pointLight1", engine, {intensity: 7.5, color: [1.0, 1.0, 1.0], range: 15.0});
+light = new PointLight("pointLight1", engine, {intensity: 1.5, color: [1.0, 1.0, 1.0], range: 15.0});
 light.setup();
 light.position = glMatrix.vec3.fromValues(0, 4, 0);
 engine.addLight(light);
 
 colored = [];
 for (let i = 0; i < 5; i++) {
-  let light2 = new PointLight("pointLight"+(i+1), engine, {intensity: 0.8, color: [Math.random(), Math.random(), Math.random()], range: 5.0});
+  let light2 = new PointLight("pointLight"+(i+1), engine, {intensity: 0.5, color: [Math.random(), Math.random(), Math.random()], range: 5.0});
   light2.position = glMatrix.vec3.fromValues(1.5, 0, 1.0);
   light2.setup();
   engine.addLight(light2);
