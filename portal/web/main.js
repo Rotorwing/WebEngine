@@ -48,14 +48,14 @@ engine.camera.position = glMatrix.vec3.fromValues(1, 4, 5);
 engine.camera.lookAt(glMatrix.vec3.fromValues(0, 0, 0));
 
 
-light = new PointLight("pointLight1", engine, {intensity: 1.5, color: [1.0, 1.0, 1.0], range: 15.0});
+light = new PointLight("pointLight1", engine, {intensity: 1.7, color: [1.0, 1.0, 1.0], range: 15.0});
 light.setup();
 light.position = glMatrix.vec3.fromValues(0, 4, 0);
 engine.addLight(light);
 
 colored = [];
 for (let i = 0; i < 5; i++) {
-  let light2 = new PointLight("pointLight"+(i+1), engine, {intensity: 0.5, color: [Math.random(), Math.random(), Math.random()], range: 5.0});
+  let light2 = new PointLight("pointLight"+(i+1), engine, {intensity: 0.6, color: [Math.random(), Math.random(), Math.random()], range: 5.0});
   light2.position = glMatrix.vec3.fromValues(1.5, 0, 1.0);
   light2.setup();
   engine.addLight(light2);

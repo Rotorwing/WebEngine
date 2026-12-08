@@ -23,7 +23,7 @@ class HBAOPAOEffect extends ComputeEffect {
 
         this.NUMB_DIRS = 16
 
-        this.params = new Float32Array(2+2+16+this.NUMB_DIRS*2);
+        this.params = new Float32Array(2+2+16+this.NUMB_DIRS*4);
         this.paramsUniform;
     }
 
@@ -71,8 +71,8 @@ class HBAOPAOEffect extends ComputeEffect {
                 Math.cos(a*Math.PI*2/this.NUMB_DIRS),
                 Math.sin(a*Math.PI*2/this.NUMB_DIRS)
             ]
-            this.params[20+a*2] = dir[0];
-            this.params[20+a*2+1] = dir[1];
+            this.params[20+a*4] = dir[0];
+            this.params[20+a*4+1] = dir[1];
         }
         this.paramsUniform?.writeBuffer(this._engine.device);
     }

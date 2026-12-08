@@ -70,4 +70,23 @@ class HBAOPEffect {
         // this._engine.device.popErrorScope().then((err) => err && console.error(err.message));
     }
 
+    onResize(engine){
+        this.downsampleSize = {
+            width: Math.ceil(this.depthTexture.width/4),
+            height: Math.ceil(this.depthTexture.height/4),
+            layers: 16
+        }
+
+        this.depthTextureArray.resize(this.downsampleSize);
+        this.aoTextureArray.resize(this.downsampleSize);
+        this.interleavedTexture.resize({width: this.depthTexture.width, height: this.depthTexture.height});
+        this.blurredTexture.resize({width: this.depthTexture.width, height: this.depthTexture.height});
+
+        this.deinterleaveEffect.onResize(engine);
+        this.AOEffect.onResize(engine);
+        this.interleaveEffect.onResize(engine);
+        this.blurEffect.onResize(engine);
+        this.blendEffect.onResize(engine);
+    }
+
 }

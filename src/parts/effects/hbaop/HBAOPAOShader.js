@@ -7,7 +7,7 @@ struct Params {
     vA: vec2f,
     vB: vec2f,
     view: mat4x4f,
-    dirs: array<vec2f, NUM_DIRS>
+    dirs: array<vec4f, NUM_DIRS>
 };
 
 
@@ -60,7 +60,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     // let Nv = params.view * vec4f(Nw, 1.0);
     let N = view * Nw;
 
-    let dir = params.dirs[id.z]; // Every one should actually be unique
+    let dir = params.dirs[id.z].xy; // Every one should actually be unique
     let tz = -1.0 * dot(N.xy, dir) / N.z;
     let tangentAngle = atan(tz);  // surface tangent
     var prevH = tangentAngle;

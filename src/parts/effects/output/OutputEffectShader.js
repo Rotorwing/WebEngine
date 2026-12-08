@@ -30,13 +30,12 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     const contrast = 1.2;
     const gamma = 2.2;
 
-    var finalColor = color;
-    finalColor.rgb = pow(finalColor.rgb, vec3f(1.0/gamma)); // apply gamma correction
-    finalColor.a = 1.0;
+    var finalColor = color.rgb;
+    finalColor = pow(finalColor.rgb, vec3f(1.0/gamma)); // apply gamma correction
 
-    finalColor.rgb = (finalColor.rgb - 0.5) * contrast + 0.5; // apply contrast
+    finalColor = (finalColor.rgb - 0.5) * contrast + 0.5; // apply contrast
 
-    return finalColor;
+    return vec4f(finalColor, 1.0);
 }
 `);
 
