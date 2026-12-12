@@ -1,7 +1,16 @@
 class Mesh extends TransformNode {
+    /**
+     * 
+     * @param {String} name 
+     * @param {WebEngine} engine 
+     * @param {MeshData} meshData 
+     * @param {Material} material 
+     */
     constructor(name, engine, meshData, material){
         super(name);
+        /** @type {MeshData} */
         this._meshData = meshData;
+        /** @type {Material} */
         this._material = material;
         this.renderPriority = 0;
 

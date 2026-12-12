@@ -13,6 +13,12 @@ class FPSCamera extends Camera {
         this.moveCallback = this.mouseMove.bind(this);
     }
 
+    setCameraRotation(x, y){
+        this._rotationX = x;
+        this._rotationY = y;
+        this._updatePosition();
+    }
+
     _updatePosition() {
         glMatrix.quat.fromEuler(this.rotation, this._rotationX/Math.PI*180, this._rotationY/Math.PI*180, 0, 'zyx');
         this.dirtyTransform();

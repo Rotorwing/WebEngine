@@ -64,7 +64,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let tz = -1.0 * dot(N.xy, dir) / N.z;
     let tangentAngle = atan(tz);  // surface tangent
     var prevH = tangentAngle;
-    var horizonAngle = tangentAngle;
+    var horizonAngle = tangentAngle+0.05;
 
     // var test = 0.0;
     for (var s = 1; s <= 8; s++) {

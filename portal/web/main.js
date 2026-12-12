@@ -6,16 +6,35 @@
 
 async function main() {
 canvas = document.getElementById("renderCanvas");
-engine = new WebEngine(canvas);
 
-player = new Player(engine);
-player.bindMouseEvents(canvas);
-engine.camera = player.camera;
+const engine = new WebEngine(canvas);
+window.engine = engine;
 
-havok = await PhysicsLoader.loadHavok();
+const havok = await PhysicsLoader.loadHavok();
+window.havok = havok;
+
+console.log(havok);
+const physics = new HavokPlugin(havok);
+window.physics = physics;
+engine.setPhysics(physics);
+physics.setGravity(glMatrix.vec3.fromValues(0, -7.5, 0));
+
+
 
 await engine.setup();
 await SMAAEffect.loadTextures(engine);
+
+const player = new Player(engine);
+window.player = player;
+player.bindMouseEvents(canvas);
+engine.camera = player.camera;
+// player.setPosition(-5, -1, -12);
+player.setPosition(0, 2.6, 0);
+player.camera.setCameraRotation(-0.08, -2.64);
+
+// console.log("Setting up Physics")
+// testBody = new PhysicsBody(new TransformNode(), PhysicsMotionType.DYNAMIC, false, physics);
+// console.log("Physics test ready")
 
 // const glbNodes = await GLBLoader.loadBase64Async(window.demoMeshv2Glb, engine);
 // const glbNodes = await GLBLoader.loadZLibAsync(window.assets['demoMesh'], engine);
@@ -41,11 +60,9 @@ const [buttonModes, cubeNodes, doorNodes] = await Promise.all([
 //   }
 //     engine.addMesh(node);
 // }
-level = new Level1(engine);
+const level = new Level1(engine);
+window.level = level;
 await level.load();
-
-engine.camera.position = glMatrix.vec3.fromValues(1, 4, 5);
-engine.camera.lookAt(glMatrix.vec3.fromValues(0, 0, 0));
 
 
 light = new PointLight("pointLight1", engine, {intensity: 1.7, color: [1.0, 1.0, 1.0], range: 15.0});

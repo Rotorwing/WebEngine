@@ -5,12 +5,27 @@ class EntityBase {
     static fileName;
     static rootName;
 
-    constructor(engine) {
+    /**
+     * @param {WebEngine} engine 
+     */
+    constructor(engine, initPhysics=true) {
+        /** @type {WebEngine} */
         this.engine = engine;
         this.root = this.constructor.generateInstance(engine);
         console.log("EntityBase constructor: root node created for", this.constructor.rootName, this.root);
         this.nodes = this.root?.getAllDescendants();
         this.nodes.push(this.root);
+
+        /** @type {PhysicsBody} */
+        this.physicsBody = null;
+        this.physicsShape = null;
+
+        if(initPhysics){
+            this.initPhysics();
+        }
+    }
+    initPhysics(){
+
     }
 
     get position() {
@@ -34,6 +49,9 @@ class EntityBase {
         this.root.scale = value;
     }
 
+    /**
+     * @param {WebEngine} engine 
+     */
     addToScene(engine){
         const _engine = engine ?? this.engine;
         for(const node of this.nodes){
@@ -71,6 +89,10 @@ class EntityBase {
         return Promise.resolve(this.srcMesh);
     }
 
+    /**
+     * Called every time a new instance of the entity is spawned
+     * @param {EntityBase} instance 
+     */
     static setupInstance(instance){
         // Override this method in subclasses to perform additional setup on the instance
     }
@@ -83,6 +105,13 @@ class EntityBase {
         return this.srcMesh;
     }
 
+    /**
+     * @param {WebEngine} engine 
+     * @param {glMatrix.ReadonlyVec3} position 
+     * @param {glMatrix.ReadonlyQuat} rotation 
+     * @param {glMatrix.ReadonlyVec3} scale 
+     * @returns {TransformNode}
+     */
     static generateInstance(engine, position, rotation, scale){
         if(!this.srcRootNode){
             console.warn("Instance not loaded yet for", this.rootName);

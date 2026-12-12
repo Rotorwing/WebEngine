@@ -13,8 +13,11 @@ class WebEngine {
         this._adapter = undefined;
         this._device = undefined;
         this._context = undefined;
+        /** @type {HavokPlugin} */
+        this._physics = undefined;
 
         this.renderScale = 1.0;//0.25;
+        this.physicsEnabled = false;
 
         // this._initWebGPU();
         // this._setupCanvas();
@@ -141,6 +144,16 @@ class WebEngine {
         //     console.log('effect', effect.name, effect);
         //     effect.build(); // Hacky fix, need to rework setup so stuff work in the right order.
         // }
+    }
+    getPhysics(){
+        return this._physics;
+    }
+    setPhysics(physics){
+        if (this._physics){ console.warn("Physics should only be added once")}
+        else{
+            this._physics = physics;
+            this.physicsEnabled = true;
+        }
     }
 
     _enlargeObjectDataStorageBuffer(){
@@ -340,7 +353,7 @@ class WebEngine {
         outputEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PONG]); //EFFECT_PONG EFFECT_PING
         this.effects.push(outputEffect);
     }
-
+// 
     _setupLights(){
         console.log("Setting up lights", this.deferredRenderTargets);
         for(const light of this.lights){
@@ -582,6 +595,9 @@ class WebEngine {
         if(this.resizeFreeze){
             return;
         }
+        if(this.physicsEnabled){
+            this._updatePhysics();
+        }
 
         this.onBeforeRender.trigger();
 
@@ -755,6 +771,15 @@ class WebEngine {
             // passEncoder.end();
 
         }
+    }
+
+    _updatePhysics(){
+        const dt = this.getDeltaTime();
+        if(dt > 300){ // Lag spikes / load it time can cause HUGE problems, just freeze physics during those
+            console.warn("Physics frozen for "+dt+"ms lag spike")
+            return 
+        }  
+        this._physics.step(dt*0.001);
     }
 
     getFPS(){

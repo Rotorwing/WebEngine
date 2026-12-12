@@ -3,12 +3,14 @@ class LevelBase {
 
     constructor(engine) {
         this.engine = engine;
+        this.entities = [];
+        this.nodes = [];
     }
 
     async load() {
         console.log("LOADING LEVEL FROM", this.constructor.fileName);
         return GLBLoader.loadZLibAsync(window.assets[this.constructor.fileName], this.engine).then((nodes) => {
-            
+            this.nodes = nodes;
             this.onload(nodes);
             console.log(this.rootName, "loaded successfully from", this.constructor.fileName);
         });
@@ -37,13 +39,13 @@ class LevelBase {
         let entity;
         switch(spawnName){
             case "cube":
-                entity = new CubeEntity(this.engine);
+                entity = new CubeEntity(this.engine, false);
                 break;
             case "button":
-                entity = new ButtonEntity(this.engine);
+                entity = new ButtonEntity(this.engine, false);
                 break;
             case "door":
-                entity = new DoorEntity(this.engine);
+                entity = new DoorEntity(this.engine, false);
                 break;
             default:
                 console.warn("Unknown spawn type:", spawnName);
@@ -54,5 +56,9 @@ class LevelBase {
         entity.rotation = node.rotation;
         glMatrix.vec3.mul(entity.scale, entity.scale, node.scale);
         entity.addToScene();
+
+        entity.initPhysics();
+
+        this.entities.push(entity);
     }
 }

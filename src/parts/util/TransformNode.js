@@ -4,6 +4,8 @@ class TransformNode {
         this._position = glMatrix.vec3.create();
         this._rotation = glMatrix.quat.create();
         this._scale = glMatrix.vec3.fromValues(1, 1, 1);
+
+        /** @type {TransformNode} */
         this._parent = null;
         this._children = [];
         this._dirtyTransform = true;
@@ -24,19 +26,53 @@ class TransformNode {
         this._name = value;
     }
 
+    /**
+     * @param {glMatrix.ReadonlyVec3} value 
+     */
     set position(value) {
-        this.dirtyTransform()
-        this._position = value;
+        this.dirtyTransform();
+        glMatrix.vec3.copy(this._position, value);
+    }
+    setPosition(vec_x, y, z){
+        this.dirtyTransform();
+        if(Array.isArray(vec_x) || vec_x instanceof Object.getPrototypeOf(Int8Array)){
+            glMatrix.vec3.set(this._position, vec_x[0], vec_x[1], vec_x[2]);
+        }else{
+            glMatrix.vec3.set(this._position, vec_x, y, z);
+        }
+    }
+    setRotation(vec_x, y, z, w){
+        this.dirtyTransform();
+        if(Array.isArray(vec_x) || vec_x instanceof Object.getPrototypeOf(Int8Array)){
+            glMatrix.quat.set(this._rotation, vec_x[0], vec_x[1], vec_x[2], vec_x[3]);
+        }else{
+            glMatrix.quat.set(this._rotation, vec_x, y, z, w);
+        }
+    }
+    
+    setScale(vec_x, y, z){
+        this.dirtyTransform();
+        if(Array.isArray(vec_x) || vec_x instanceof Object.getPrototypeOf(Int8Array)){
+            glMatrix.vec3.set(this._scale, vec_x[0], vec_x[1], vec_x[2]);
+        }else{
+            glMatrix.vec3.set(this._scale, vec_x, y, z);
+        }
     }
 
+    /**
+     * @param {glMatrix.ReadonlyQuat} value 
+     */
     set rotation(value) {
         this.dirtyTransform()
-        this._rotation = value;
+        glMatrix.quat.copy(this._rotation, value);
     }
 
+    /**
+     * @param {glMatrix.ReadonlyVec3} value 
+     */
     set scale(value) {
         this.dirtyTransform()
-        this._scale = value;
+        glMatrix.vec3.copy(this._scale, value);
     }
 
     get position() {
@@ -55,6 +91,9 @@ class TransformNode {
         return this._parent;
     }
 
+    /**
+     * @param {TransformNode} node 
+     */
     set parent(node) {
         if(node == null){
             this.removeParent();
@@ -77,10 +116,17 @@ class TransformNode {
             this._parent = null;
         }
     }
+
+    /**
+     * @returns {TransformNode[]}
+     */
     get children(){
         return this._children;
     }
 
+    /**
+     * @param {TransformNode} node 
+     */
     addChild(node){
         node.parent = this;
     }
@@ -114,6 +160,9 @@ class TransformNode {
         this._frozenTransform = true;
     }
 
+    /**
+     * @returns {glMatrix.ReadonlyMat4}
+     */
     getWorldMatrix() {
         if(this._frozenTransform){
             return this._worldMatrix;
@@ -130,6 +179,9 @@ class TransformNode {
         return this._worldMatrix;
     }
 
+    /**
+     * @returns {glMatrix.ReadonlyMat4}
+     */
     getLocalMatrix() {
         if(this._frozenTransform){
             return this._localMatrix;
@@ -144,6 +196,10 @@ class TransformNode {
         return this._localMatrix;
     }
 
+    /**
+     * @param {glMatrix.ReadonlyQuat} rotation 
+     * @returns {glMatrix.ReadonlyQuat}
+     */
     getWorldRotation(rotation){
         rotation = rotation ?? glMatrix.quat.create();
         if(!this.parent){
@@ -155,12 +211,17 @@ class TransformNode {
         return rotation;
     }
 
+    /**
+     * @param {glMatrix.ReadonlyVec3} position 
+     * @returns {glMatrix.ReadonlyVec3}
+     */
     getWorldPosition(position){
         position = position ?? glMatrix.vec3.create();
         if(!this.parent){
             glMatrix.quat.copy(position, this._position);
+        }else{
+            glMatrix.vec3.transformMat4(position, this._position, this.parent.getWorldMatrix());
         }
-        glMatrix.vec3.transformMat4(position, this._position, this.parent.getWorldMatrix());
         
         return position;
     }
@@ -174,16 +235,31 @@ class TransformNode {
     }
 
 
+    /**
+     * @param {String} suffix 
+     * @param {TransformNode} parent 
+     * @returns {TransformNode}
+     */
     clone(suffix, parent){
         const node = this._makeShallowDuplicate(this.name+suffix);
         node.parent = parent ?? null;
         return node;
     }
+
+    /**
+     * @param {String} name 
+     * @returns {TransformNode}
+     */
     _makeShallowDuplicate(name){
         const newNode = new TransformNode(name);
         this.copyTransform(this, newNode);
         return newNode;
     }
+
+    /**
+     * @param {TransformNode} src 
+     * @param {TransformNode} dst 
+     */
     copyTransform(src, dst){
         dst._position = glMatrix.vec3.clone(src._position);
         dst._rotation = glMatrix.quat.clone(src._rotation);
@@ -193,6 +269,11 @@ class TransformNode {
         dst._unfreezable = src._unfreezable;
     }
 
+    /**
+     * @param {String} suffix 
+     * @param {TransformNode} parent 
+     * @returns {TransformNode}
+     */
     cloneDeep(suffix, parent){
         const node = this.clone(suffix, parent);
         for (const child of this.children){

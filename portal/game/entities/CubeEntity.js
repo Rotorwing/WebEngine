@@ -2,6 +2,23 @@ class CubeEntity extends EntityBase {
     static fileName = "cubeMesh";
     static rootName = "Cube_r1";
 
+
+    constructor(engine, initPhysics=true){
+        super(engine, initPhysics);
+    }
+    initPhysics(){
+
+        const physicsPlugin = this.engine.getPhysics()
+        this.physicsBody = new PhysicsBody(this.root, PhysicsMotionType.DYNAMIC, false, physicsPlugin);
+        this.physicsShape = new PhysicsShapeBox(glMatrix.vec3.create(), glMatrix.quat.create(), glMatrix.vec3.fromValues(1.2,1.2,1.2), physicsPlugin);
+        this.physicsBody.shape = this.physicsShape;
+        const massProps = this.physicsBody.computeMassProperties();
+        massProps.mass = 2000;
+        this.physicsBody.setMassProperties(massProps);
+
+
+    }
+
     static onLoad(){
         this.srcRootNode.scale = glMatrix.vec3.fromValues(0.6,0.6,0.6);
     }

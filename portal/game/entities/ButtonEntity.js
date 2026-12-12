@@ -11,8 +11,8 @@ class ButtonEntity extends EntityBase {
     }
 
 
-    constructor(engine){
-        super(engine);
+    constructor(engine, initPhysics=true){
+        super(engine, initPhysics);
         this.pressedEvent = new Listenable();
         this.releasedEvent = new Listenable();
 
