@@ -13,7 +13,7 @@ class CubeEntity extends EntityBase {
         this.physicsShape = new PhysicsShapeBox(glMatrix.vec3.create(), glMatrix.quat.create(), glMatrix.vec3.fromValues(1.2,1.2,1.2), physicsPlugin);
         this.physicsBody.shape = this.physicsShape;
         const massProps = this.physicsBody.computeMassProperties();
-        massProps.mass = 2000;
+        massProps.mass = 6000;
         this.physicsBody.setMassProperties(massProps);
 
 

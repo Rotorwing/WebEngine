@@ -34,15 +34,18 @@ class Player extends TransformNode {
             0.45, physicsPlugin);
         this.physicsBody.shape = this.physicsShape;
         this.massProps = this.physicsBody.computeMassProperties();
+        this.massProps.mass = 1000;
+        glMatrix.vec3.set(this.massProps.inertia, 0,0,0);
+        this.physicsBody.setMassProperties(this.massProps);
 
-        // this.debugMesh = new Box("PlayerDebug", this.engine, this.radius*2, this.height, this.radius*2, new StandardDeferredMaterial("playerViz", this.engine));
-        // this.debugMesh.parent = this;
-        // engine.addMesh(this.debugMesh);
+        this.debugMesh = new Box("PlayerDebug", this.engine, this.radius*2, this.height, this.radius*2, new StandardDeferredMaterial("playerViz", this.engine));
+        this.debugMesh.parent = this;
+        engine.addMesh(this.debugMesh);
 
         this.anchorBody = new PhysicsBody(new TransformNode(), PhysicsMotionType.STATIC, true, physicsPlugin);
 
         this.verticalConstraint = {
-            type: PhysicsConstraintType.SIX_DOF,
+            type: PhysicsConstraintType.LOCK,
             limits:[
                 {
                     axis:PhysicsConstraintAxis.ANGULAR_X,
@@ -61,7 +64,7 @@ class Player extends TransformNode {
                 perpAxisA: glMatrix.vec3.fromValues(0,0,1),
                 pivotB: glMatrix.vec3.fromValues(0,0,0),
                 axisB: glMatrix.vec3.fromValues(1,0,0),
-                perpAxisB: glMatrix.vec3.fromValues(0,0,1),
+                perpAxisB: glMatrix.vec3.fromValues(0,1,0),
             }
         }
 

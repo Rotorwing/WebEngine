@@ -303,16 +303,16 @@ class HavokPlugin {
 
         // Override the computed values with any the user has set
         if (massProps.centerOfMass) {
-            newProps[0] = massProps.centerOfMass.asArray();
+            newProps[0] = massProps.centerOfMass;
         }
         if (massProps.mass != undefined) {
             newProps[1] = massProps.mass;
         }
         if (massProps.inertia) {
-            newProps[2] = massProps.inertia.asArray();
+            newProps[2] = massProps.inertia;
         }
         if (massProps.inertiaOrientation) {
-            newProps[3] = massProps.inertiaOrientation.asArray();
+            newProps[3] = massProps.inertiaOrientation;
         }
         this._havok.HP_Body_SetMassProperties(pluginData.hpBodyId, newProps);
     }
@@ -407,6 +407,7 @@ class HavokPlugin {
      * @param {PhysicsMassProperties} massProps 
      */
     setMassProperties(body, massProps){
+        body._pluginData.userMassProps = massProps;
         this._internalUpdateMassProperties(body._pluginData);
     }
 
@@ -886,7 +887,7 @@ class HavokPlugin {
 
         // body parenting
         const bodyA = body._pluginData.hpBodyId;
-        const bodyB = body._pluginData.hpBodyId;
+        const bodyB = childBody._pluginData.hpBodyId;
         this._havok.HP_Constraint_SetParentBody(jointId, bodyA);
         this._havok.HP_Constraint_SetChildBody(jointId, bodyB);
 
@@ -899,17 +900,21 @@ class HavokPlugin {
         if (options.perpAxisA) {
             glMatrix.vec3.copy(perpAxisA, options.perpAxisA);
         } else {
-            glMatrix.vec3.normalize(perpAxisA, axisA);
+            glMatrix.vec3.set(this._tmpVec3[2], axisA[0], 0, axisA[2]);
+            glMatrix.vec3.cross(perpAxisA, this._tmpVec3[2], axisA);
+            glMatrix.vec3.normalize(perpAxisA, perpAxisA);
             // axisA.getNormalToRef(perpAxisA);
         }
         this._havok.HP_Constraint_SetAnchorInParent(jointId, pivotA, axisA, perpAxisA);
         const pivotB = options.pivotB ? options.pivotB : glMatrix.vec3.create();
         const axisB = options.axisB ?? glMatrix.vec3.fromValues(1,0,0);
-        const perpAxisB = this._tmpVec3[0];
+        const perpAxisB = this._tmpVec3[1];
         if (options.perpAxisB) {
             glMatrix.vec3.copy(perpAxisB, options.perpAxisB)
         } else {
-            glMatrix.vec3.normalize(perpAxisB, axisB);
+            glMatrix.vec3.set(this._tmpVec3[2], axisB[0], 0, axisB[2]);
+            glMatrix.vec3.cross(perpAxisB, this._tmpVec3[2], axisB);
+            glMatrix.vec3.normalize(perpAxisB, perpAxisB);
             // axisB.getNormalToRef(perpAxisB);
         }
         this._havok.HP_Constraint_SetAnchorInChild(jointId, pivotB, axisB, perpAxisB);
@@ -1923,30 +1928,30 @@ const PhysicsShapeType = Object.freeze({
 });
 
 const PhysicsConstraintAxis = Object.freeze({
-    LINEAR_X: 0,
-    LINEAR_Y: 1,
-    LINEAR_Z: 2,
-    ANGULAR_X: 3,
-    ANGULAR_Y: 4,
-    ANGULAR_Z: 5,
-    LINEAR_DISTANCE: 6,
+    LINEAR_X: 1,
+    LINEAR_Y: 2,
+    LINEAR_Z: 3,
+    ANGULAR_X: 4,
+    ANGULAR_Y: 5,
+    ANGULAR_Z: 6,
+    LINEAR_DISTANCE: 7,
 });
 
 const PhysicsConstraintType = Object.freeze({
-    LOCK: 0,
-    DISTANCE: 1,
-    HINGE: 2,
-    PRISMATIC: 3,
-    SLIDER: 4,
-    BALL_AND_SOCKET: 5,
-    SIX_DOF: 6,
+    LOCK: 1,
+    DISTANCE: 2,
+    HINGE: 3,
+    PRISMATIC: 4,
+    SLIDER: 5,
+    BALL_AND_SOCKET: 6,
+    SIX_DOF: 7,
 });
 
 
 const PhysicsMaterialCombineMode = Object.freeze({
-    GEOMETRIC_MEAN:0,
-    MINIMUM:1,
-    MAXIMUM:2,
-    ARITHMETIC_MEAN:3,
-    MULTIPLY:4
+    GEOMETRIC_MEAN:1,
+    MINIMUM:2,
+    MAXIMUM:3,
+    ARITHMETIC_MEAN:4,
+    MULTIPLY:5
 });
