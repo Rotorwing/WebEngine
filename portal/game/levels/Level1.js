@@ -15,6 +15,7 @@ class Level1 extends LevelBase {
             if(node.name === 'Plane.001' || node.name === 'Floor' || node.name === 'Roof'){
                 const wallPhysicsBody = new PhysicsBody(node, PhysicsMotionType.STATIC, true, physicsPlugin);
                 wallPhysicsBody.shape = new PhysicsShapeMesh(node, physicsPlugin);
+                wallPhysicsBody.setShapeMask(PHYSICS_MASKS.STATIC);
             }
         }
     }

@@ -24,18 +24,19 @@ fn vs_main(@builtin(vertex_index) vi: u32) -> VertexOutput {
 
 /* FRAGMENT */
 
-@group(0) @binding(1) var outLayers : texture_storage_2d_array<r32float, write>;
+@group(0) @binding(0) var depthTexture: texture_depth_2d;
 @group(0) @binding(1) var<uniform> params: Params;
 
-fn LinearizeDepth(depth:f32, near:f32, far:f32) -> f32 {
-    let z = depth * 2.0 - 1.0; // convert [0, 1] to NDC [-1, 1]
-    return (2.0 * near * far) / (far + near - z * (far - near));
+fn linearize(d: f32, near:f32, far:f32) -> f32 {
+    // standard Z; for reversed Z use near*far / (near + d*(far-near))
+    return near * far / (far - d * (far - near));
 }
 
 @fragment
 fn fs_main(input: VertexOutput) -> @location(0) vec4f {
-    let size = vec2f(textureDimensions(deferredTargetD));
-    let depth = LinearizeDepth(textureLoad(depthTexture, vec2i(input.uv*size), 0), camera.near, camera.far);
+    let size = vec2f(textureDimensions(depthTexture));
+    let depth = linearize(textureLoad(depthTexture, vec2i(input.uv*size), 0), params.near, params.far);
+    return vec4(vec3(depth), 1.0);
 }
 `);
 
@@ -54,15 +55,15 @@ hbaopDepthEffectShader.onBuildPipeline = (shader, engine)=>{
     const device = engine.device;
 
     shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-        label: "HBAO+ AO Bind Group Layout",
+        label: "HBAO+ Depth Bind Group Layout",
         entries: [
-            BindGroupLayouts.TextureStorage2DArray(0, {'access': "read-only"}),
+            BindGroupLayouts.TextureDepth2D(0),
             BindGroupLayouts.Uniform(1)
         ]
     });
 
     shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "HBAO+ AO Pipeline Layout",
+        label: "HBAO+ Depth Pipeline Layout",
         bindGroupLayouts: [
             shader.localBindGroupLayout          // @group(0)
         ]

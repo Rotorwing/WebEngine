@@ -77,6 +77,13 @@ class BindGroupLayouts{
         BindGroupLayouts.maySet(_args.sampler, 'type', 'filtering');
         return _args;
     }
+    static DepthSampler(binding, args){
+        let _args = BindGroupLayouts.Universal(binding, args);
+        BindGroupLayouts.maySet(_args, 'visibility', GPUShaderStage.FRAGMENT);
+        BindGroupLayouts.maySet(_args, 'sampler', {});
+        BindGroupLayouts.maySet(_args.sampler, 'type', 'non-filtering');
+        return _args;
+    }
 
     static Uniform(binding, args){
         let _args = BindGroupLayouts.Universal(binding, args);

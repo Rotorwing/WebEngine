@@ -17,20 +17,31 @@ class HBAOPDeinterleaveEffect extends ComputeEffect {
         this.depthTexture = depthTexture;
         this.outputTextureArray = outputTextureArray;
 
-        this.workgroupCount = [
-            Math.ceil(outputTextureArray.width / 8),
-            Math.ceil(outputTextureArray.height / 8)
-        ]
+        
 
         this.paramsUniform = new Uniform('HBAO-Deinter', device, this.params);
         this.updateParams();
 
 
-        this.bindTextureView(0, depthTexture.depthView);
-        this.bindTextureView(1, outputTextureArray.view);
-        this.bindUniform(2, this.paramsUniform.buffer);
+        this.addTextureViewBinding(0);
+        this.addTextureViewBinding(1);
+        this.addUniformBinding(2, this.paramsUniform.buffer);
 
         this._build();
+    }
+
+    _build(){
+
+        this.workgroupCount = [
+            Math.ceil(this.outputTextureArray.width / 8),
+            Math.ceil(this.outputTextureArray.height / 8)
+        ]
+
+        this.setTextureView(0, this.depthTexture.depthView);
+        this.setTextureView(1, this.outputTextureArray.view);
+        // this.setUniform(2, this.paramsUniform.buffer);
+
+        this._buildBindGroup();
     }
 
     updateParams(){

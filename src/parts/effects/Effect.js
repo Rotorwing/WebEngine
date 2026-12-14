@@ -78,24 +78,24 @@ class Effect {
         };
     }
 
-    bindTextureView(binding, texture){
-        this._bindGroupResources.addTextureView(binding, texture);
+    addTextureViewBinding(binding, view){
+        this._bindGroupResources.addTextureView(binding, view);
     }
-    bindTextureSampler(binding, texture){
-        this._bindGroupResources.addTextureSampler(binding, texture);
+    addTextureSamplerBinding(binding, sampler){
+        this._bindGroupResources.addTextureSampler(binding, sampler);
     }
-    bindUniform(binding, buffer){
-        this._bindGroupResources.addUniform(binding, buffer);
+    addUniformBinding(binding, uniform){
+        this._bindGroupResources.addUniform(binding, uniform);
     }
 
-    updateTextureView(binding, texture){
-        this._bindGroupResources.updateTextureView(binding, texture);
+    setTextureView(binding, texture){
+        this._bindGroupResources.setTextureView(binding, texture);
     }
-    updateTextureSampler(binding, texture){
-        this._bindGroupResources.updateTextureSampler(binding, texture);
+    setTextureSampler(binding, texture){
+        this._bindGroupResources.setTextureSampler(binding, texture);
     }
-    updateUniform(binding, texture){
-        this._bindGroupResources.updateUniform(binding, texture);
+    setUniform(binding, texture){
+        this._bindGroupResources.setUniform(binding, texture);
     }
 
     update(){
@@ -108,7 +108,7 @@ class Effect {
         this._buildBindGroup();
     }
     _buildBindGroup(){
-        console.log(this._bindGroupResources.getEntries());
+        // console.log(this._bindGroupResources.getEntries());
         this._bindGroup = this._engine.device.createBindGroup({
             label: `${this._name} Bind Group`,
             layout: this._shader.localBindGroupLayout,

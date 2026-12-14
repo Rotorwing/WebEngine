@@ -4,49 +4,58 @@ class BindGroupResources {
     }
 
     addResource(binding, resource){
+        if(this.getEntry(binding)){
+            throw Error("Binding "+binding+" already used");
+        }
         this.entries.push({
             binding: binding,
             resource: resource
         })
     }
-    updateResource(binding, resource){
+    getEntry(binding){
         for(let entry of this.entries){
             if(entry.binding === binding){
-                entry.resource = resource;
-                return;
+                return entry;
             }
         }
-        console.warn("No resource found for binding", binding);
+    }
+    setResource(binding, resource){
+        const entry = this.getEntry(binding);
+        if(entry){
+            entry.resource = resource;
+        }else{
+            console.warn("No resource found for binding", binding);
+        }
     }
 
     addTextureView(binding, view){
-        this.addResource(binding, view)
+        this.addResource(binding, view);
     }
 
     addTextureSampler(binding, sampler){
-        this.addResource(binding, sampler)
+        this.addResource(binding, sampler);
     }
 
     addBuffer(binding, buffer){
-        this.addResource(binding, { buffer })
+        this.addResource(binding, buffer);
     }
-    addUniform(binding, buffer){
-        this.addBuffer(binding, buffer);
-    }
-
-    updateTextureView(binding, view){
-        this.updateResource(binding, view)
+    addUniform(binding, uniform){
+        this.addBuffer(binding, uniform);
     }
 
-    updateTextureSampler(binding, sampler){
-        this.updateResource(binding, sampler)
+    setTextureView(binding, view){
+        this.setResource(binding, view);
     }
 
-    updateBuffer(binding, buffer){
-        this.updateResource(binding, { buffer })
+    setTextureSampler(binding, sampler){
+        this.setResource(binding, sampler);
     }
-    updateUniform(binding, buffer){
-        this.updateBuffer(binding, buffer);
+
+    setBuffer(binding, buffer){
+        this.setResource(binding, { buffer });
+    }
+    setUniform(binding, buffer){
+        this.setBuffer(binding, buffer);
     }
 
     getEntries(){

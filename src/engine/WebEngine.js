@@ -112,10 +112,16 @@ class WebEngine {
         this.resizeTimeout = null;
 
         // Events
-        this.onBeforeRender = new Listenable("onBeforeRender");
-        this.onAfterRender = new Listenable("onAfterRender");
+        this.onBeforeRender = new Observable("onBeforeRender");
+        this.onAfterRender = new Observable("onAfterRender");
 
         this.keyboardStates = {};
+        this.mouseStates = {
+            left: 0,
+            right: 0,
+            middle: 0,
+        };
+        this._mouseKeys = ['left', 'middle', 'right']
     }
 
 
@@ -206,6 +212,13 @@ class WebEngine {
         document.addEventListener("keyup", ((e)=>{
             this.keyboardStates[e.key.toLowerCase()] = -1;
         }).bind(this));
+
+        document.addEventListener("mousedown", ((e)=>{
+            this.mouseStates[this._mouseKeys[e.button]] = 1;
+        }).bind(this));
+        document.addEventListener("mouseup", ((e)=>{
+            this.mouseStates[this._mouseKeys[e.button]] = -1;
+        }).bind(this));
     }
     
     getRenderWidth(){
@@ -229,11 +242,31 @@ class WebEngine {
     getKeyJustReleased(key){
         return this.keyboardStates[key] == -1;
     }
+
+    getMouseIsDown(key){
+        return this.mouseStates[key] > 0;
+    }
+    getMouseIsUp(key){
+        return this.mouseStates[key] <= 0;
+    }
+    getMouseJustPressed(key){
+        return this.mouseStates[key] == 1;
+    }
+    getMouseJustReleased(key){
+        return this.mouseStates[key] == -1;
+    }
     _updateKeys(){
         for(let key in this.keyboardStates){
             const value = this.keyboardStates[key];
             if(value == 1){ this.keyboardStates[key] = 2; }
             if(value == -1){ this.keyboardStates[key] = 0; }
+        }
+    }
+    _updateMouse(){
+        for(let key in this.mouseStates){
+            const value = this.mouseStates[key];
+            if(value == 1){ this.mouseStates[key] = 2; }
+            if(value == -1){ this.mouseStates[key] = 0; }
         }
     }
 
@@ -391,6 +424,7 @@ class WebEngine {
 
     set camera(camera){
         this._camera = camera;
+        this.camera.updateAspectRatio(this._canvas.clientWidth, this._canvas.clientHeight);
     }
 
     get camera(){
@@ -651,6 +685,7 @@ class WebEngine {
         this._fps = 1000 / avgFrameTime;
 
         this._updateKeys();
+        this._updateMouse();
     }
 
     _updateGlobalUniforms(){

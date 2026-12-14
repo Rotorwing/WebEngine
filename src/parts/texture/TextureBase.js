@@ -29,13 +29,15 @@ class TextureBase {
     }
 
     resize(newWidth, newHeight){
+        let _newWidth = newWidth?.width ?? newWidth;
+        let _newHeight = newHeight ?? newWidth.height
         // console.log("Resizing texture", this.name, newWidth, newHeight);
-        if(newWidth === this.width && newHeight === this.height){
+        if(_newWidth === this.width && _newHeight === this.height){
             return;
         }
         this._texture.destroy();
-        this._config.size[0] = newWidth;
-        this._config.size[1] = newHeight;
+        this._config.size[0] = _newWidth;
+        this._config.size[1] = _newHeight;
         this.build();
     }
 

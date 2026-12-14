@@ -1,4 +1,4 @@
-class Listenable{
+class Observable{
     constructor(name){
         this.name = name;
         this.listeners = [];

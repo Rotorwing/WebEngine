@@ -29,39 +29,46 @@ class HBAOPDepthEffect extends Effect {
     setup(depthTexture, outputTexture){
         const device = this._engine.device;
 
-
-        this.params = new Float32Array(2);
-        this.updateParams();
-        this.paramsUniform = new Uniform('HBAO-Depth', device, this.params);
-
         this.depthTexture = depthTexture;
         this.outputTexture = outputTexture;
 
-        this.bindTextureView(0, deferredDepth.depthView);
-        device.queue.writeBuffer(this.paramsUniform, 0, new Float32Array());
-        this.bindUniform(1, this.paramsUniform);
+        this.params = new Float32Array(2);
+        this.paramsUniform = new Uniform('HBAO-Depth', device, this.params);
+
+
+        this.addTextureViewBinding(0);
+        this.addUniformBinding(1, this.paramsUniform);
 
         this._build();
+    }
+
+    _build(){
+
+        this.setTextureView(0, this.depthTexture.depthView);
+        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
+        this.updateParams();
+
+        this._buildBindGroup();
     }
 
     updateParams(){
         this.params[0] = this._engine.camera.near;
-        this.params[1] = this._engine.camera.far
+        this.params[1] = this._engine.camera.far;
+        this.paramsUniform.writeBuffer(this._engine.device);
     }
 
-    setBindGroups(passEncoder){
-        passEncoder.setBindGroup(0, this._bindGroup);
-    }
+    // setBindGroups(passEncoder){
+    //     passEncoder.setBindGroup(0, this._bindGroup);
+    // }
 
     
-    onRender(engine){
-        super.onRender(engine);
+    // onRender(engine){
+    //     super.onRender(engine);
 
-        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
-    }
+    // }
 
-    onResize(engine){
-        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
-        this._build();
-    }
+    // onResize(engine){
+    //     this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
+    //     this._build();
+    // }
 }

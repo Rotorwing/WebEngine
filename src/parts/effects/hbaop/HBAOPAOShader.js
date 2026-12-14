@@ -14,9 +14,9 @@ struct Params {
 fn viewSpace(coord: vec3<i32>) -> vec3f {
     let depth = textureLoad(depthTextureArray, coord.xy, coord.z).r;
 
-    // return vec3f((vec2f(coord.xy) * params.vA.xy + params.vB.xy) * depth, depth);
+    return vec3f((vec2f(coord.xy) * params.vA.xy + params.vB.xy) * depth, depth);
 
-    return vec3f(depth, depth, depth);
+    // return vec3f(depth, depth, depth);
 }
 
 // @group(0) @binding(0) var renderSampler: sampler;
@@ -28,8 +28,8 @@ fn viewSpace(coord: vec3<i32>) -> vec3f {
 @group(0) @binding(3) var<uniform> params: Params;
 
 const NUM_STEPS = 8;
-const stepSize = 1.5;
-const R = 0.5; // radius of sampling disc
+const stepSize = 2.2;
+const R = 1.5; // radius of sampling disc
 // const dirs = array<vec2f, NUM_DIRS>(
 //     vec2f(1.0, 0.0),
 //     vec2f(0.707106, 0.707106),
@@ -58,29 +58,35 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let Nw = textureLoad(normalTexture, coordHD.xy, 0).xyz;
     let view = mat3x3<f32>(params.view[0].xyz, params.view[1].xyz, params.view[2].xyz);
     // let Nv = params.view * vec4f(Nw, 1.0);
-    let N = view * Nw;
+    var N = view * Nw;
+    N.y = -1*N.y;
 
-    let dir = params.dirs[id.z].xy; // Every one should actually be unique
-    let tz = -1.0 * dot(N.xy, dir) / N.z;
+    let dir = params.dirs[id.z].xy;
+    let tz = -1.0 * dot(N.xy, dir) / N.z; // ||N.xy||*||1|| * cos(Normal_2d vs dir) / N.z
     let tangentAngle = atan(tz);  // surface tangent
     var prevH = tangentAngle;
-    var horizonAngle = tangentAngle+0.05;
+    var horizonAngle = tangentAngle+0.001;
 
-    // var test = 0.0;
-    for (var s = 1; s <= 8; s++) {
-        let nc = vec2<i32>( vec2f(id.xy) + dir * f32(s) * stepSize );
+    var test = 0.0;
+    for (var s = 1; s <= 5; s++) {
+        var nc = vec2<i32>( vec2f(id.xy) + dir * f32(s) * stepSize );
+        nc = clamp(nc, vec2<i32>(0), vec2<i32>(size) - vec2<i32>(1));
         let S = viewSpace(vec3<i32>(nc.x, nc.y, i32(id.z) ));      // sample, view-space
         let D = S - P;
         // test = f32(S.z);
-        let h  = -1.0 * atan(D.z / length(D.xy));              // elevation angle
+        let h  = -1.0* atan(D.z / length(D.xy));              // elevation angle
+        test=horizonAngle - h;//D.z / stepSize;//length(D.xy);
         if (h > horizonAngle && length(D) < R) {
             ao += (sin(h) - sin(prevH)) * falloff(length(D)/R);
             horizonAngle = h;
             prevH = horizonAngle;
         }
     }
-
-    ao = 1 - ao / (NUM_DIRS*0.5);
+    // ao = tz;
+    // ao = clamp(dot(vec2f(N.x, 0), vec2f(1,0))/N.z, 0., 1.0);
+    // ao = N.y;
+    // ao = test;
+    ao = 1. - ao / (NUM_DIRS*0.5);
 
     textureStore(aoTextureArray, id.xy, id.z, vec4<f32>(ao, 0, 0, 0));
     // textureStore(aoTextureArray, id.xy, id.z, vec4<f32>(f32(id.x)/size.x), 0.0, 0, 0.0));

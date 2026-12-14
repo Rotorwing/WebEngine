@@ -7,7 +7,7 @@ class OutputEffect extends Effect {
             { // renderView
                 view: undefined,
                 clearValue: [0.0, 0.0, 0.0, 1.0],
-                loadOp: 'clear',
+                loadOp: 'load',
                 storeOp: 'store',
                 depthReadOnly: true,
             }
@@ -19,14 +19,19 @@ class OutputEffect extends Effect {
             //     depthStoreOp: 'store',
             // },
         };
+
+        this.sourceTexture = undefined;
     }
 
     setup(sourceTexture){
-        const device = this._engine.device;
-
-        this.bindTextureView(0, sourceTexture.view);
-
+        this.sourceTexture = sourceTexture;
+        this.addTextureViewBinding(0);
         this._build();
+    }
+    _build(){
+        this.setTextureView(0, this.sourceTexture.view);
+
+        this._buildBindGroup();
     }
 
     onRender(engine){

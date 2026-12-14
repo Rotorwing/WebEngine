@@ -37,6 +37,9 @@ class HavokPlugin {
             glMatrix.mat4.create(),
         ]
         this._fixedTimeStep = 0.01;
+
+        this._queryCollector = this._havok.HP_QueryCollector_Create(1)[1];
+        this.setMaxQueryCollectorHits(1);
     }
 
     /**
@@ -223,7 +226,8 @@ class HavokPlugin {
 
             const parentInverseTransform = glMatrix.mat4.invert(this._tmpMat[1], parent.getWorldMatrix());
             const localTransform = glMatrix.mat4.multiply(this._tmpMat[2], finalTransform, parentInverseTransform);
-            glMatrix.mat4.decompose(transformNode._rotation, transformNode._position, this._tmpVec3[2]);
+            // console.log(transformNode._rotation, transformNode._position, this._tmpVec3[2])
+            glMatrix.mat4.decompose(transformNode._rotation, transformNode._position, this._tmpVec3[2], localTransform);
             glMatrix.quat.normalize(transformNode._rotation, transformNode._rotation);
             transformNode.dirtyTransform();
         }else{
@@ -603,8 +607,8 @@ class HavokPlugin {
                 break;
             case PhysicsShapeType.CYLINDER:
                 {
-                    const pointA = options.pointA ? this._bVecToV3(options.pointA) : [0, 0, 0];
-                    const pointB = options.pointB ? this._bVecToV3(options.pointB) : [0, 1, 0];
+                    const pointA = options.pointA ? options.pointA : [0, 0, 0];
+                    const pointB = options.pointB ? options.pointB : [0, 1, 0];
                     const radius = options.radius || 0;
                     shape._pluginData = this._havok.HP_Shape_CreateCylinder(pointA, pointB, radius)[1];
                 }
@@ -984,9 +988,11 @@ class HavokPlugin {
                     }
                 }
                 if (l.stiffness) {
+                    // console.log(this._havok.HP_Constraint_GetAxisStiffness(jointId, axId));
                     this._havok.HP_Constraint_SetAxisStiffness(jointId, axId, l.stiffness);
                 }
                 if (l.damping) {
+                    // console.log(this._havok.HP_Constraint_GetAxisDamping(jointId, axId));
                     this._havok.HP_Constraint_SetAxisDamping(jointId, axId, l.damping);
                 }
             }
@@ -1274,7 +1280,7 @@ class HavokPlugin {
         const hitTriangle = hitData[5];
 
         
-        result.setHitData({ x: hitNormal[0], y: hitNormal[1], z: hitNormal[2] }, { x: hitPos[0], y: hitPos[1], z: hitPos[2]}, hitTriangle);
+        result.setHitData(hitNormal, hitPos, hitTriangle);
     }
 
     /**
@@ -1422,7 +1428,7 @@ class HavokPlugin {
             query.shouldHitTriggers,
             bodyToIgnore,
         ];
-        this._havok.HP_World_ShapeCastWithCollector(world, this._queryCollector, hkQuery);
+        this._havok.HP_World_ShapeCastWithCollector(this._world.world, this._queryCollector, hkQuery);
 
         if (this._havok.HP_QueryCollector_GetNumHits(this._queryCollector)[1] > 0) {
             const [fractionAlongRay, hitInputData, hitShapeData] = this._havok.HP_QueryCollector_GetShapeCastResult(this._queryCollector, 0)[1];
@@ -1794,21 +1800,45 @@ class PhysicsWorld {
     }
 }
 
-class PhysicsRaycastResult {
+
+class CastingResult {
     constructor(){
         this.hasHit = false;
         this.hitNormal = glMatrix.vec3.create();
         this.hitPoint = glMatrix.vec3.create();
         this.triangleIndex = -1;
 
+        /** @type {PhysicsBody} */
+        this.body = undefined;
+        this.bodyIndex = undefined;
+        /** @type {PhysicsShape} */
+        this.shape = undefined;
+
+    }
+
+    reset(){
+        this.hasHit = false;
+        glMatrix.vec3.zero(this.hitNormal);
+        glMatrix.vec3.zero(this.hitPoint);
+        this.triangleIndex = -1;
+
         this.body = undefined;
         this.bodyIndex = undefined;
         this.shape = undefined;
+    }
+}
+
+class PhysicsRaycastResult extends CastingResult{
+    constructor(){
+        super();
 
         this.hitDistance = 0;
         this.rayFromWorld = glMatrix.vec3.create();
         this.rayToWorld = glMatrix.vec3.create();
 
+    }
+    setHitDistance(distance) {
+        this.hitDistance = distance;
     }
 
     calculateHitDistance(){
@@ -1816,9 +1846,7 @@ class PhysicsRaycastResult {
     }
 
     reset(from, to){
-        this.hasHit = false;
-        glMatrix.vec3.zero(this.hitNormal);
-        glMatrix.vec3.zero(this.hitPoint);
+        super.reset();
 
         glMatrix.vec3.copy(this.rayFromWorld, from);
         glMatrix.vec3.copy(this.rayToWorld, to);
@@ -1837,6 +1865,30 @@ class PhysicsRaycastResult {
         this.triangleIndex = index ?? -1;
     }
 }
+
+class ShapeCastResult extends CastingResult {
+    constructor(){
+        super();
+
+        this.hitFraction = 0;
+    }
+    setHitFraction(fraction) {
+        this.hitFraction = fraction;
+    }
+
+    reset(from, to){
+        super.reset();
+        this.hitFraction = 0;
+    }
+
+    setHitData(normal, point, index){
+        this.hasHit = true;
+        glMatrix.vec3.copy(this.hitNormal, normal);
+        glMatrix.vec3.copy(this.hitPoint, point);
+        this.triangleIndex = index ?? -1;
+    }
+}
+
 
 class CollisionContactPoint {
     constructor(){

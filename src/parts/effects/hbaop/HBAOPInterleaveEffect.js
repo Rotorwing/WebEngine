@@ -34,10 +34,20 @@ class HBAOPInterleaveEffect extends Effect {
         this.paramsUniform = new Uniform('HBAO-Depth', device, this.params);
         this.updateParams();
 
-        this.bindTextureView(0, aoTextureArray.view);
-        this.bindUniform(1, this.paramsUniform.buffer);
+        this.addTextureViewBinding(0);
+        this.addUniformBinding(1, this.paramsUniform.buffer);
 
         this._build();
+    }
+
+    _build(){
+
+        this.setTextureView(0, this.aoTextureArray.view);
+        // this.setUniform(1, this.paramsUniform.buffer);
+
+        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
+
+        this._buildBindGroup();
     }
 
 
@@ -53,14 +63,11 @@ class HBAOPInterleaveEffect extends Effect {
     }
 
     
-    onRender(engine){
-        super.onRender(engine);
+    // onRender(engine){
+    //     super.onRender(engine);
+    // }
 
-        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
-    }
-
-    onResize(engine){
-        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
-        this._build();
-    }
+    // onResize(engine){
+    //     this._build();
+    // }
 }

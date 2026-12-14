@@ -80,6 +80,16 @@ class PhysicsBody {
     getEventMask(){
         return this._physicsPlugin.getEventMask(this);
     }
+
+    /**
+     * @param {[number, number]} mask 
+     */
+    setShapeMask(mask){
+        if(this._shape){
+            this._shape.filterMembershipMask = mask[0]
+            this._shape.filterCollideMask = mask[1]
+        }
+    }
     /**
      * @param {PhysicsMotionType} motionType 
      */

@@ -38,11 +38,21 @@ class HBAOPBlendEffect extends Effect {
         //     mipmapFilter: 'linear',
         // });
 
-        this.bindTextureView(0, inputTexture.view);
-        this.bindTextureView(1, aoTexture.view);
+        this.addTextureViewBinding(0);
+        this.addTextureViewBinding(1);
         // this.bindTextureSampler(1, linearSampler);
 
         this._build();
+    }
+
+    _build(){
+
+        this.setTextureView(0, this.inputTexture.view);
+        this.setTextureView(1, this.aoTexture.view);
+
+        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
+
+        this._buildBindGroup();
     }
 
     setBindGroups(passEncoder){
@@ -52,12 +62,9 @@ class HBAOPBlendEffect extends Effect {
     
     onRender(engine){
         super.onRender(engine);
-
-        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
     }
 
     onResize(engine){
-        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
         this._build();
     }
 }

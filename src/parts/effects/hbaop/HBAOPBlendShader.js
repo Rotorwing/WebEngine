@@ -28,13 +28,17 @@ fn vs_main(@builtin(vertex_index) vi: u32) -> VertexOutput {
 fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     // let color = textureSampleLevel(colorTexture, inputSampler, newUV, 0.0).r;
     // let ao = textureSampleLevel(aoTexture, inputSampler, newUV, 0.0).r;
-    let size = vec2f(textureDimensions(colorTexture));
-    let color = textureLoad(colorTexture, vec2i(input.uv * size), 0);
-    let ao = textureLoad(aoTexture, vec2i(input.uv * size), 0).r;
+    let sizeColor = vec2f(textureDimensions(colorTexture));
+    let sizeAO = vec2f(textureDimensions(aoTexture));
+    let color = textureLoad(colorTexture, vec2i(input.uv * sizeColor), 0);
+    var ao = textureLoad(aoTexture, vec2i(input.uv * sizeAO), 0).r;
 
-
-    // return vec4f(vec3(ao*ao+0.1), 1.0);
-    return vec4f(color.rgb*vec3(ao*ao+0.1), 1.0);
+    const aoGain = 0.5;
+    ao = ao*(1.0+aoGain+0.01)-(aoGain);
+    // return vec4f(vec3(ao), 1.0);
+    // return vec4f(vec3(ao*3.8), 1.0);
+    // return vec4f(vec3(ao*ao*ao), 1.0);
+    return vec4f(color.rgb*vec3(ao*ao*ao), 1.0);
 }
 `);
 

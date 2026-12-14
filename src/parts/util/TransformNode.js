@@ -15,7 +15,7 @@ class TransformNode {
         this._worldMatrix = glMatrix.mat4.create();
         this._localMatrix = glMatrix.mat4.create();
 
-        this.onDisposeObservable = new Listenable();
+        this.onDisposeObservable = new Observable();
     }
 
     get name() {

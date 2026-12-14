@@ -17,6 +17,9 @@ class LightEffect extends Effect {
                 stencilReadOnly: true,
             },
         };
+        this.deferredBuffers = []
+        this.deferredDepth = undefined;
+        this.linearSampler = undefined;
     }
     set targetView(view){
         this.renderDescriptor.colorAttachments[0].view = view;
@@ -27,30 +30,48 @@ class LightEffect extends Effect {
     }
 
     setup(deferred0, deferred1, deferred2, deferredDepth){
-        const device = this._engine.device;
+        this.deferredBuffers = [deferred0, deferred1, deferred2];
+        this.deferredDepth = deferredDepth;
 
-        // console.log("Light setup with deferred targets", deferred0, deferred1, deferred2, deferredDepth);
+        const device = this._engine.device;
         
-        const linearSampler = device.createSampler({
+        this.linearSampler = device.createSampler({
             magFilter: 'linear',
             minFilter: 'linear',
             mipmapFilter: 'linear',
         });
-        this.bindTextureView(0, deferred0.view)
-        this.bindTextureSampler(1, linearSampler);
+        this.addTextureViewBinding(0);
+        this.addTextureSamplerBinding(1, this.linearSampler);
 
-        this.bindTextureView(2, deferred1.view)
-        this.bindTextureSampler(3, linearSampler);
+        this.addTextureViewBinding(2);
+        this.addTextureSamplerBinding(3, this.linearSampler);
 
-        this.bindTextureView(4, deferred2.view)
-        this.bindTextureSampler(5, linearSampler);
+        this.addTextureViewBinding(4);
+        this.addTextureSamplerBinding(5, this.linearSampler);
 
-        this.bindTextureView(6, deferredDepth.depthView)
-        // this.bindTextureSampler(7, linearSampler);
+        this.addTextureViewBinding(6);
+        // this.bindTextureSampler(7, this.linearSampler);
+        this._build();
+    }
+        
+    _build(){
+
+        // console.log("Light setup with deferred targets", deferred0, deferred1, deferred2, deferredDepth);
+        
+        
+        this.setTextureView(0, this.deferredBuffers[0].view);
+
+        this.setTextureView(2, this.deferredBuffers[1].view);
+
+        this.setTextureView(4, this.deferredBuffers[2].view);
+
+        this.setTextureView(6, this.deferredDepth.depthView)
+        // this.setTextureSampler(7, this.linearSampler);
 
         // console.log('renderDescriptor', this.renderDescriptor);
 
-        this._build();
+        
+        this._buildBindGroup();
     }
 
     setBindGroups(passEncoder){

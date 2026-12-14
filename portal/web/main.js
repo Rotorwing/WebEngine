@@ -17,7 +17,7 @@ console.log(havok);
 const physics = new HavokPlugin(havok);
 window.physics = physics;
 engine.setPhysics(physics);
-physics.setGravity(glMatrix.vec3.fromValues(0, -7.5, 0));
+physics.setGravity(glMatrix.vec3.fromValues(0, -9.5, 0));
 
 
 

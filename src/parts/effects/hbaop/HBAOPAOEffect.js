@@ -19,6 +19,7 @@ class HBAOPAOEffect extends ComputeEffect {
         };
 
         this.deinterleavedTextureArray;
+        this.deferredNormalTexture;
         this.outputTextureArray;
 
         this.NUMB_DIRS = 16
@@ -31,32 +32,45 @@ class HBAOPAOEffect extends ComputeEffect {
         const device = this._engine.device;
 
         this.deinterleavedTextureArray = depthTextureArray;
+        this.deferredNormalTexture = deferredNormal;
         this.outputTextureArray = outputTextureArray;
-
-        this.workgroupCount = [
-            Math.ceil(depthTextureArray.width / 8),
-            Math.ceil(depthTextureArray.height / 8),
-            16
-        ]
 
         this.paramsUniform = new Uniform('HBAO-AO', device, this.params);
         this.updateParams();
         this.updateDirs();
 
-        this.bindTextureView(0, depthTextureArray.view);
-        this.bindTextureView(1, deferredNormal.view);
-        this.bindTextureView(2, outputTextureArray.view);
-        this.bindUniform(3, this.paramsUniform.buffer);
+        this.addTextureViewBinding(0);
+        this.addTextureViewBinding(1);
+        this.addTextureViewBinding(2);
+        this.addUniformBinding(3);
 
         this._build();
+    }
+
+    _build(){
+
+        this.workgroupCount = [
+            Math.ceil(this.deinterleavedTextureArray.width / 8),
+            Math.ceil(this.deinterleavedTextureArray.height / 8),
+            16
+        ]
+
+        this.setTextureView(0, this.deinterleavedTextureArray.view);
+        this.setTextureView(1, this.deferredNormalTexture.view);
+        this.setTextureView(2, this.outputTextureArray.view);
+        this.setUniform(3, this.paramsUniform.buffer);
+
+        this.renderDescriptor.colorAttachments[0].view = this.outputTextureArray.view;
+
+        this._buildBindGroup();
     }
 
     updateParams(){
         const proj = this._engine.camera.getProjectionMatrix();
         const view = this._engine._camera.getViewMatrix();
         // A = float2( 2/P._11, -2/P._22 ),  B = float2( -1/P._11, 1/P._22 )
-        this.params[0] = 2/proj[0];
-        this.params[1] = -2/proj[5];
+        this.params[0] = 2/proj[0] / this.deinterleavedTextureArray.width;
+        this.params[1] = -2/proj[5] / this.deinterleavedTextureArray.height;
         
         this.params[2] = -1/proj[0];
         this.params[3] = 1/proj[5];
@@ -74,6 +88,15 @@ class HBAOPAOEffect extends ComputeEffect {
             this.params[20+a*4] = dir[0];
             this.params[20+a*4+1] = dir[1];
         }
+
+        // for(let a = 0; a < this.NUMB_DIRS; a++){
+        //     const dir = [
+        //         0, //a%2 * 2 - 1,
+        //         1
+        //     ]
+        //     this.params[20+a*4] = dir[0];
+        //     this.params[20+a*4+1] = dir[1];
+        // }
         this.paramsUniform?.writeBuffer(this._engine.device);
     }
 
@@ -85,12 +108,9 @@ class HBAOPAOEffect extends ComputeEffect {
     onRender(engine){
         super.onRender(engine);
         this.updateParams();
-
-        this.renderDescriptor.colorAttachments[0].view = this.outputTextureArray.view;
     }
 
     onResize(engine){
-        this.renderDescriptor.colorAttachments[0].view = this.outputTextureArray.view;
         this._build();
     }
 }
