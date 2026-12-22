@@ -225,7 +225,7 @@ class HavokPlugin {
             const finalTransform = glMatrix.mat4.fromRotationTranslationScale(this._tmpMat[0], bodyRotation, bodyPosition, transformNode.scale);
 
             const parentInverseTransform = glMatrix.mat4.invert(this._tmpMat[1], parent.getWorldMatrix());
-            const localTransform = glMatrix.mat4.multiply(this._tmpMat[2], finalTransform, parentInverseTransform);
+            const localTransform = glMatrix.mat4.multiply(this._tmpMat[2], parentInverseTransform, finalTransform);
             // console.log(transformNode._rotation, transformNode._position, this._tmpVec3[2])
             glMatrix.mat4.decompose(transformNode._rotation, transformNode._position, this._tmpVec3[2], localTransform);
             glMatrix.quat.normalize(transformNode._rotation, transformNode._rotation);

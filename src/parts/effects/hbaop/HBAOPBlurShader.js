@@ -78,7 +78,7 @@ fn maxMinComp(val:vec4f) -> vec2f {
 }
 
 fn depthFalloff(dist:f32, i: u32) -> f32 {
-    let gain = mix(0.1, 1.5, step(2.0, f32(i)));
+    let gain = mix(0.1, 1.5, step(4.5, f32(i))); //2.5 for 1/2 res
     return clamp(1.025-dist*gain, 0.0, 1.0); //*2.5
 }
 
@@ -97,15 +97,15 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
 
     let readCoord = floor(input.uv * params.inputSize) + vec2f(0.5) + params.tapOffset;
     // let writeCoord = floor(input.uv * params.outputSize) + vec2f(0.5);
-    let depthCoord = floor(input.uv * depthSize) + vec2f(1.0);
+    let depthCoord = floor(input.uv * depthSize) + vec2f(0.0); // + vec2f(1.0); for 1/2 res
 
     let centerCoord = readCoord;
     let leftCoord = readCoord - (input.dir*1.5);
     let rightCoord = readCoord + (input.dir*1.5);
 
     let centerDepthCoord = depthCoord;
-    let leftDepthCoord = depthCoord - (input.dir*3.0);
-    let rightDepthCoord = depthCoord + (input.dir*3.0);
+    let leftDepthCoord = depthCoord - (input.dir*2.0); // 3 for 1/2 res
+    let rightDepthCoord = depthCoord + (input.dir*2.0);
     // |-----|-----|-----|-----|-----|
     // |     L     |  C  |     R     |
     // |-----|-----|-----|-----|-----|

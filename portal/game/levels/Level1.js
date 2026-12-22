@@ -18,5 +18,17 @@ class Level1 extends LevelBase {
                 wallPhysicsBody.setShapeMask(PHYSICS_MASKS.STATIC);
             }
         }
+
+        /** @type {ButtonEntity} */
+        const button = this.getEntity("button");
+        /** @type {DoorEntity} */
+        const exitDoor = this.getEntity("door");
+
+        button.pressedEvent.addListener(()=>{
+            exitDoor.open();
+        })
+        button.releasedEvent.addListener(()=>{
+            exitDoor.close();
+        })
     }
 }

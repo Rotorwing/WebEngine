@@ -2,16 +2,16 @@ class ButtonEntity extends EntityBase {
     static fileName = "buttonMesh";
     static rootName = "Button Base_r1";
 
-    static maxDepressionPosition = 0.22;
-    static maxExtensionPosition = 0.33;
-    static triggerThreshold = 0.30;
+    static MAX_DEPRESSION_POSITION = 0.22;
+    static MAX_EXTENSION_POSITION = 0.33;
+    static TRIGGER_THRESHOLD = 0.30;
 
     static onload(){
         
     }
 
-    constructor(engine, initPhysics=true){
-        super(engine, initPhysics);
+    constructor(engine, name, initPhysics=true){
+        super(engine, name, initPhysics);
         this.pressedEvent = new Observable();
         this.releasedEvent = new Observable();
 
@@ -56,8 +56,8 @@ class ButtonEntity extends EntityBase {
                 {minLimit: 0, maxLimit: 0,axis: PhysicsConstraintAxis.LINEAR_Y},
                 // {minLimit: 0, maxLimit: 0,axis: PhysicsConstraintAxis.LINEAR_Y},
                 {
-                    maxLimit: -ButtonEntity.maxDepressionPosition,
-                    minLimit: -ButtonEntity.maxExtensionPosition,
+                    maxLimit: -ButtonEntity.MAX_DEPRESSION_POSITION,
+                    minLimit: -ButtonEntity.MAX_EXTENSION_POSITION,
                     axis: PhysicsConstraintAxis.LINEAR_Z,
                 },
                 {
@@ -138,6 +138,6 @@ class ButtonEntity extends EntityBase {
     isPressed(){
         // if(!this.buttonNode) return false;
         const currentPos = this.buttonNode.position[1];
-        return currentPos <= ButtonEntity.triggerThreshold;
+        return currentPos <= ButtonEntity.TRIGGER_THRESHOLD;
     }
 }

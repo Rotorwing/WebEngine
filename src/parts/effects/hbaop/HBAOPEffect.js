@@ -26,6 +26,8 @@ class HBAOPEffect {
         this.normalTexture;
         this.destinationTexture;
 
+        this.halfResBlur = false;
+
     }
 
     setup(inputColorTexture, depthTexture, deferredNormal, destinationTexture){
@@ -52,8 +54,14 @@ class HBAOPEffect {
         this.interleavedAOTexture = new RenderTexture(`${this.name}_inter`,{width: depthTexture.width, height: depthTexture.height}, 'r16float', this._engine);
         this.interleavedAOTexture.build();
 
-        const blurSize = {width: Math.ceil(this.depthTexture.width*0.5), height: Math.ceil(this.depthTexture.height*0.5)};
-        // const blurSize = {width: this.depthTexture.width, height:this.depthTexture.height};
+        let blurSize;
+        if(this.halfResBlur){
+            blurSize = {width: Math.ceil(this.depthTexture.width*0.5), height: Math.ceil(this.depthTexture.height*0.5)};
+            this.blurCount = 3;
+        }else{
+            blurSize = {width: this.depthTexture.width, height:this.depthTexture.height};
+            this.blurCount = 4;
+        }
         this.blurredTexturePing = new RenderTexture(`${this.name}_blur_ping`,blurSize, 'r16float', this._engine);
         this.blurredTexturePing.build();
         this.blurredTexturePong = new RenderTexture(`${this.name}_blur_pong`,blurSize, 'r16float', this._engine);
@@ -68,6 +76,7 @@ class HBAOPEffect {
 
         if(this.blurCount > 0){ // Do Blur
             this.blurEffect.setup(this.interleavedAOTexture, this.linearDepthTexture, this.blurredTexturePing, this.blurredTexturePong);
+            this.blurEffect.blurCount = this.blurCount;
             // this.blurEffect.setup(this.interleavedTexture, this.depthTexture, this.blurredTexturePing, this.blurredTexturePong);
             this.blendEffect.setup(inputColorTexture, this.blurredTexturePong, destinationTexture);
         }else{
@@ -102,8 +111,12 @@ class HBAOPEffect {
         const newSize = {width: this.depthTexture.width, height: this.depthTexture.height};
         this.interleavedAOTexture.resize(newSize);
 
-        const blurSize = {width: Math.ceil(this.depthTexture.width*0.5), height: Math.ceil(this.depthTexture.height*0.5)};
-        // const blurSize = {width: this.depthTexture.width, height:this.depthTexture.height};
+        let blurSize;
+        if(this.halfResBlur){
+            blurSize = {width: Math.ceil(this.depthTexture.width*0.5), height: Math.ceil(this.depthTexture.height*0.5)};
+        }else{
+            blurSize = {width: this.depthTexture.width, height:this.depthTexture.height};
+        }
         this.blurredTexturePing.resize(blurSize);
         this.blurredTexturePong.resize(blurSize);
 

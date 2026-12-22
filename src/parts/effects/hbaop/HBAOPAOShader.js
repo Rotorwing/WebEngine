@@ -29,7 +29,7 @@ fn viewSpace(coord: vec3<i32>) -> vec3f {
 
 const NUM_STEPS = 8;
 const stepSize = 2.2;
-const R = 1.5; // radius of sampling disc
+const R = 1.1; // radius of sampling disc
 // const dirs = array<vec2f, NUM_DIRS>(
 //     vec2f(1.0, 0.0),
 //     vec2f(0.707106, 0.707106),
@@ -42,7 +42,7 @@ const R = 1.5; // radius of sampling disc
 // );
 
 fn falloff(x: f32) -> f32 {
-    return 1.0 - x * x;
+    return 1.0 - x;
 }
 
 @compute @workgroup_size(8, 8, 1)
@@ -60,10 +60,18 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     // let Nv = params.view * vec4f(Nw, 1.0);
     var N = view * Nw;
     N.y = -1*N.y;
+    N.x = -1*N.x;
+    // N.z = -1*N.z;
 
     let dir = params.dirs[id.z].xy;
-    let tz = -1.0 * dot(N.xy, dir) / N.z; // ||N.xy||*||1|| * cos(Normal_2d vs dir) / N.z
-    let tangentAngle = atan(tz);  // surface tangent
+    // let tz = dot(N.xy, dir) / N.z; // ||N.xy||*||1|| * cos(Normal_2d vs dir) / N.z
+    // let tangentAngle = -1.0 * atan(tz);  // surface tangent
+    let V = normalize(P);
+    let dir3 = vec3f(dir.x, -dir.y, 0.0);
+    let e1 = normalize(dir3 - V*dot(dir3,V));
+    let nx = dot(N, e1);
+    let nz = max(dot(N, V), 0.0);
+    let tangentAngle = -atan2(-nx,nz);
     var prevH = tangentAngle;
     var horizonAngle = tangentAngle+0.001;
 
@@ -73,20 +81,46 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         nc = clamp(nc, vec2<i32>(0), vec2<i32>(size) - vec2<i32>(1));
         let S = viewSpace(vec3<i32>(nc.x, nc.y, i32(id.z) ));      // sample, view-space
         let D = S - P;
+        let dv = dot(D,V);
+        let dp = length(D - V * dv);
+        let h = -atan2(dv, dp);
+
         // test = f32(S.z);
-        let h  = -1.0* atan(D.z / length(D.xy));              // elevation angle
-        test=horizonAngle - h;//D.z / stepSize;//length(D.xy);
+        // let h  = -1.0* atan(D.z / length(D.xy));              // elevation angle
+        test+=sin(h) - sin(prevH);//horizonAngle - h;//D.z / stepSize;//length(D.xy);
         if (h > horizonAngle && length(D) < R) {
-            ao += (sin(h) - sin(prevH)) * falloff(length(D)/R);
+            let shade = (sin(h) - sin(prevH)) * falloff(length(D)/R);
+            // ao += shade*shade * sign(shade);
+            ao+=shade;
+            // ao = D.z / length(D.xy);
+            //dot(N.xy, dir);
             horizonAngle = h;
             prevH = horizonAngle;
         }
+        // ao=h;
+        // test=prevH;
     }
     // ao = tz;
     // ao = clamp(dot(vec2f(N.x, 0), vec2f(1,0))/N.z, 0., 1.0);
     // ao = N.y;
     // ao = test;
-    ao = 1. - ao / (NUM_DIRS*0.5);
+    ao = 1. - (ao+0.0) / (NUM_DIRS);
+    // ao = test;
+    // if(f32(id.y)>size.y/2){ //bottom
+    //     ao=tangentAngle;
+    // }
+    // if(f32(id.x)>size.x/2){ //right
+    //     ao=-ao;
+    // }
+
+    // if(f32(id.x)>size.x/2){ //right
+    //     ao=tangentAngle;
+    // }
+    // if(f32(id.y)>size.y/2){ //bottom
+    //     ao=-ao;
+    // }
+
+    // ao=P.z;
 
     textureStore(aoTextureArray, id.xy, id.z, vec4<f32>(ao, 0, 0, 0));
     // textureStore(aoTextureArray, id.xy, id.z, vec4<f32>(f32(id.x)/size.x), 0.0, 0, 0.0));

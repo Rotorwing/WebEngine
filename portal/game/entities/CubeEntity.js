@@ -3,8 +3,8 @@ class CubeEntity extends EntityBase {
     static rootName = "Cube_r1";
 
 
-    constructor(engine, initPhysics=true){
-        super(engine, initPhysics);
+    constructor(engine, name, initPhysics=true){
+        super(engine, name, initPhysics);
     }
     initPhysics(){
 

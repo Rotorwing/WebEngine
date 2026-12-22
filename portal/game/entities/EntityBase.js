@@ -8,9 +8,11 @@ class EntityBase {
     /**
      * @param {WebEngine} engine 
      */
-    constructor(engine, initPhysics=true) {
+    constructor(engine, name, initPhysics=true) {
         /** @type {WebEngine} */
         this.engine = engine;
+        this.name = name ?? "";
+        /** @type {TransformNode} */
         this.root = this.constructor.generateInstance(engine);
         console.log("EntityBase constructor: root node created for", this.constructor.rootName, this.root);
         this.nodes = this.root?.getAllDescendants();

@@ -33,12 +33,13 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     let color = textureLoad(colorTexture, vec2i(input.uv * sizeColor), 0);
     var ao = textureLoad(aoTexture, vec2i(input.uv * sizeAO), 0).r;
 
-    const aoGain = 0.5;
-    ao = ao*(1.0+aoGain+0.01)-(aoGain);
+    const aoGain = 15.0;
+    ao = ao*(1.0+aoGain+0.002)-(aoGain);
+    // ao = ao*2-1;
     // return vec4f(vec3(ao), 1.0);
     // return vec4f(vec3(ao*3.8), 1.0);
     // return vec4f(vec3(ao*ao*ao), 1.0);
-    return vec4f(color.rgb*vec3(ao*ao*ao), 1.0);
+    return vec4f(color.rgb*vec3(ao), 1.0);
 }
 `);
 

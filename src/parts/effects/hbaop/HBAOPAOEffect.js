@@ -88,11 +88,24 @@ class HBAOPAOEffect extends ComputeEffect {
             this.params[20+a*4] = dir[0];
             this.params[20+a*4+1] = dir[1];
         }
+        
+        // shuffle dirs so they don't end up spatially correlated
+        let tmp1,tmp2,indx;
+        for(let a = 0; a < this.NUMB_DIRS; a++){
+            tmp1 = this.params[20+a*4];
+            tmp2 = this.params[20+a*4+1];
+            indx = Math.floor(Math.random() * (a + 1));
+            this.params[20+a*4] = this.params[20+indx*4];
+            this.params[20+a*4+1] = this.params[20+indx*4+1];
+            this.params[20+indx*4] = tmp1;
+            this.params[20+indx*4+1] = tmp2;
+
+        }
 
         // for(let a = 0; a < this.NUMB_DIRS; a++){
         //     const dir = [
-        //         0, //a%2 * 2 - 1,
-        //         1
+        //         1, //a%2 * 2 - 1,
+        //         0
         //     ]
         //     this.params[20+a*4] = dir[0];
         //     this.params[20+a*4+1] = dir[1];

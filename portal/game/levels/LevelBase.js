@@ -34,21 +34,22 @@ class LevelBase {
     }
 
     _spawnEntity(node){
-        const spawnName = node.name.split("-")[1].split('.')[0].toLowerCase();
+        const spawnName = node.name.split("-")[1];
+        const spawnType = spawnName.split('.')[0].toLowerCase();
         console.log("Spawning entity:", spawnName, "at position", node.position);
         let entity;
-        switch(spawnName){
+        switch(spawnType){
             case "cube":
-                entity = new CubeEntity(this.engine, false);
+                entity = new CubeEntity(this.engine, spawnName, false);
                 break;
             case "button":
-                entity = new ButtonEntity(this.engine, false);
+                entity = new ButtonEntity(this.engine, spawnName, false);
                 break;
             case "door":
-                entity = new DoorEntity(this.engine, false);
+                entity = new DoorEntity(this.engine, spawnName, false);
                 break;
             default:
-                console.warn("Unknown spawn type:", spawnName);
+                console.warn("Unknown spawn type:", spawnType);
                 return;
         }
 
@@ -60,5 +61,14 @@ class LevelBase {
         entity.initPhysics();
 
         this.entities.push(entity);
+    }
+
+    getEntity(name){
+        for (let e of this.entities){
+            if(e.name === name){
+                return e;
+            }
+        }
+        return null;
     }
 }

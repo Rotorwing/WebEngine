@@ -17,7 +17,7 @@ console.log(havok);
 const physics = new HavokPlugin(havok);
 window.physics = physics;
 engine.setPhysics(physics);
-physics.setGravity(glMatrix.vec3.fromValues(0, -9.5, 0));
+physics.setGravity(glMatrix.vec3.fromValues(0, -9.8, 0));
 
 
 
@@ -65,7 +65,7 @@ window.level = level;
 await level.load();
 
 
-light = new PointLight("pointLight1", engine, {intensity: 1.7, color: [1.0, 1.0, 1.0], range: 15.0});
+light = new PointLight("pointLight1", engine, {intensity: 2.1, color: [1.0, 1.0, 1.0], range: 15.0});
 light.setup();
 light.position = glMatrix.vec3.fromValues(0, 4, 0);
 engine.addLight(light);
