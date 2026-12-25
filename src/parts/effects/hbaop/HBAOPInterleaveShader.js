@@ -1,4 +1,6 @@
-const HBAOPInterleaveEffectShader = new EffectShader("HBAOPInterleaveEffectShader",
+class HBAOPInterleaveEffectShader extends EffectShader{
+    constructor(label){
+        super(label ?? "HBAOPInterleaveEffectShader",
 /* glsl */ `
 
 struct Params {
@@ -41,32 +43,36 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     let ao = loadAO(coord);
     return vec4f(vec3(ao), 1.0);
 }
-`);
+    `);
 
-HBAOPInterleaveEffectShader.pipelineSettings.fragment.targets = [
-    {format: "r16float"},
-]
-HBAOPInterleaveEffectShader.pipelineSettings.depthStencil = undefined;
-
-HBAOPInterleaveEffectShader.onBuildPipeline = (shader, engine)=>{
-    const device = engine.device;
-
-    shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-        label: "HBAO+ Interleave Bind Group Layout",
-        entries: [
-            BindGroupLayouts.TextureStorage2DArray(0, {'storageTexture':{'access': 'read-only'}}),
-            BindGroupLayouts.Uniform(1)
+        this.pipelineSettings.fragment.targets = [
+            {format: "r16float"},
         ]
-    });
+        this.pipelineSettings.depthStencil = undefined;
 
-    shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "HBAO+ Interleave Pipeline Layout",
-        bindGroupLayouts: [
-            shader.localBindGroupLayout          // @group(0)
-        ]
-    });
+    }
+    onBuildPipeline(engine){
+        const device = engine.device;
+
+        this.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
+            label: "HBAO+ Interleave Bind Group Layout",
+            entries: [
+                BindGroupLayouts.TextureStorage2DArray(0, {'storageTexture':{'access': 'read-only'}}),
+                BindGroupLayouts.Uniform(1)
+            ]
+        });
+
+        this.pipelineSettings.layout = device.createPipelineLayout({
+            label: "HBAO+ Interleave Pipeline Layout",
+            bindGroupLayouts: [
+                this.localBindGroupLayout          // @group(0)
+            ]
+        });
 
 
+    }
 }
 
-ShaderStore.addShader(HBAOPInterleaveEffectShader);
+const defaultHBAOPInterleaveEffectShader = new HBAOPInterleaveEffectShader('defaultHBAOPInterleaveEffectShader')
+
+ShaderStore.addShader(defaultHBAOPInterleaveEffectShader);

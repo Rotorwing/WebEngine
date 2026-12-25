@@ -1,4 +1,6 @@
-const volumeMaskShader = new EffectShader("volumeMaskShader",
+class VolumeMaskShader extends EffectShader {
+    constructor(label){
+        super( label ?? "VolumeMaskShader",
 /* glsl */ `
 struct GlobalUniforms {
     viewProj: mat4x4f,
@@ -36,52 +38,56 @@ fn vs_main(input: VertexInput) -> VertexOutput {
 
     return output;
 }
-`);
+        `);
 
-volumeMaskShader.pipelineSettings.vertex.buffers = [
-    // position
-    {
-        arrayStride: 3 * 4, // 3 floats, 4 bytes each
-        attributes: [
-            {shaderLocation: 0, offset: 0, format: 'float32x3'},
-        ],
-    },
-];
-volumeMaskShader.pipelineSettings.primitive = {
-    topology: 'triangle-list',
-    cullMode: 'none',
-};
-volumeMaskShader.pipelineSettings.depthStencil = {
-    depthWriteEnabled: false,
-    depthCompare: 'greater-equal',
-    format: 'depth24plus-stencil8',
+        this.pipelineSettings.vertex.buffers = [
+            // position
+            {
+                arrayStride: 3 * 4, // 3 floats, 4 bytes each
+                attributes: [
+                    {shaderLocation: 0, offset: 0, format: 'float32x3'},
+                ],
+            },
+        ];
+        this.pipelineSettings.primitive = {
+            topology: 'triangle-list',
+            cullMode: 'none',
+        };
+        this.pipelineSettings.depthStencil = {
+            depthWriteEnabled: false,
+            depthCompare: 'greater-equal',
+            format: 'depth24plus-stencil8',
 
-    stencilFront: {
-      compare: 'always',
-      failOp: 'keep',
-      depthFailOp: 'keep', // depth test fails aka volume extends past mesh
-      passOp: 'increment-wrap',
-    },
-    stencilBack: {
-      compare: 'always',
-      failOp: 'keep',
-      depthFailOp: 'keep', // depth test fails aka volume extends past mesh
-      passOp: 'decrement-wrap',
-    },
-};
-if(volumeMaskShader.pipelineSettings.fragment){
-    delete volumeMaskShader.pipelineSettings.fragment;
+            stencilFront: {
+            compare: 'always',
+            failOp: 'keep',
+            depthFailOp: 'keep', // depth test fails aka volume extends past mesh
+            passOp: 'increment-wrap',
+            },
+            stencilBack: {
+            compare: 'always',
+            failOp: 'keep',
+            depthFailOp: 'keep', // depth test fails aka volume extends past mesh
+            passOp: 'decrement-wrap',
+            },
+        };
+        if(this.pipelineSettings.fragment){
+            delete this.pipelineSettings.fragment;
+        }
+    }
+
+    onBuildPipeline(engine){
+        const device = engine.device;
+
+        this.pipelineSettings.layout = device.createPipelineLayout({
+            label: "Volume Mask Pipeline Layout",
+            bindGroupLayouts: [
+                WebEngine.sceneBindGroupLayout,     // @group(0)
+            ]
+        });
+    }
 }
 
-volumeMaskShader.onBuildPipeline = (shader, engine)=>{
-    const device = engine.device;
+const defaultVolumeMaskShader = new VolumeMaskShader('defaultVolumeMaskShader');
 
-    shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "Volume Mask Pipeline Layout",
-        bindGroupLayouts: [
-            WebEngine.sceneBindGroupLayout,     // @group(0)
-        ]
-    });
-}
-
-ShaderStore.addShader(volumeMaskShader);
+ShaderStore.addShader(defaultVolumeMaskShader);

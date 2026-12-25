@@ -18,6 +18,19 @@ class MeshData {
         this.bounds = null;
     }
 
+    get positions(){
+        return this._positions;
+    }
+    get normals(){
+        return this._normals;
+    }
+    get uvs(){
+        return this._uvs;
+    }
+    get indices(){
+        return this._indices;
+    }
+
     get indexCount() {
         return this._indices ? this._indices.length : 0;
     }

@@ -1,6 +1,6 @@
 class HBAOPAOEffect extends ComputeEffect {
     constructor(name, engine, shader) {
-        super(name, engine, shader ?? ShaderStore.shaders['hbaopAoEffectShader']);
+        super(name, engine, shader ?? ShaderStore.shaders['defaultHBAOAOEffectShader']);
 
         this.renderDescriptor = {
             colorAttachments: [
@@ -42,7 +42,7 @@ class HBAOPAOEffect extends ComputeEffect {
         this.addTextureViewBinding(0);
         this.addTextureViewBinding(1);
         this.addTextureViewBinding(2);
-        this.addUniformBinding(3);
+        this.addUniformBinding(3, this.paramsUniform.buffer);
 
         this._build();
     }
@@ -58,7 +58,7 @@ class HBAOPAOEffect extends ComputeEffect {
         this.setTextureView(0, this.deinterleavedTextureArray.view);
         this.setTextureView(1, this.deferredNormalTexture.view);
         this.setTextureView(2, this.outputTextureArray.view);
-        this.setUniform(3, this.paramsUniform.buffer);
+        // this.setUniform(3, this.paramsUniform.buffer);
 
         this.renderDescriptor.colorAttachments[0].view = this.outputTextureArray.view;
 

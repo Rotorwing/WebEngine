@@ -1,6 +1,6 @@
 class SMAABlendingEffect extends Effect {
-    constructor(name, engine) {
-        super(name, engine, ShaderStore.getShader("SMAABlendingEffectShader"));
+    constructor(name, engine, shader) {
+        super(name, engine, shader ?? ShaderStore.shaders['defaultSMAABlendingEffectShader']);
 
         this.renderDescriptor = {
             colorAttachments: [
@@ -12,48 +12,46 @@ class SMAABlendingEffect extends Effect {
                 depthReadOnly: true,
             }
             ],
-            // depthStencilAttachment: {
-            //     view: undefined,
-            //     depthClearValue: 1,
-            //     depthLoadOp: 'clear',
-            //     depthStoreOp: 'store',
-            // },
         };
 
+        this.sourceTexture;
+        this.blendTexture;
+        this.outputTexture;
+        this.sharedUniforms;
+        this.colorSampler;
     }
-    
+
     setup(blendTexture, sourceTexture, destinationTexture, sharedUniforms){
-        const device = this._engine.device;
+        this.sourceTexture = sourceTexture;
+        this.blendTexture = blendTexture;
+        this.outputTexture = destinationTexture;
+        this.sharedUniforms = sharedUniforms;
 
-        this.addUniform("screen", 0, 4, sharedUniforms);
-
-        const colorSampler = this._engine.device.createSampler({
+        this.colorSampler = this._engine.device.createSampler({
             magFilter: 'linear',
             minFilter: 'linear',
             addressModeU: 'clamp-to-edge',
             addressModeV: 'clamp-to-edge',
         });
 
-        this._addInputTexture("input", 1, sourceTexture, colorSampler);
-        this._addInputTexture("blend", 3, blendTexture, blendTexture.sampler);
-        this._addOutputTexture("output", 0, destinationTexture);
-
+        this.addUniformBinding(0, this.sharedUniforms.buffer);
+        this.addTextureViewBinding(1);
+        this.addTextureSamplerBinding(2, this.colorSampler);
+        this.addTextureViewBinding(3);
+        this.addTextureSamplerBinding(4, this.blendTexture.sampler);
 
         this._build();
     }
 
-    computeWithPass(passEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null, callOnRender=true){
-        super.computeWithPass(passEncoder, engine, null, vertexIndex, alterPass, callOnRender);
-    }
-
-    onRender(engine){
-        super.onRender(engine);
-
-        this.renderDescriptor.colorAttachments[0].view = this.outputTextures["output"].view;
+    _build(){
+        this.setTextureView(1, this.sourceTexture.view);
+        this.setTextureView(3, this.blendTexture.view);
+        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
+        this._buildBindGroup();
     }
 
     onResize(engine){
-        this.renderDescriptor.colorAttachments[0].view = this.outputTextures["output"].view;
+        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
         this._build();
     }
 }

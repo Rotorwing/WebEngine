@@ -1,4 +1,6 @@
-const hbaopAoEffectShader = new ComputeShader("hbaopAoEffectShader",
+class HBAOAOEffectShader extends ComputeShader {
+    constructor(label){
+        super(label ?? "HBAOAOEffectShader",
 /* glsl */ `
 
 const NUM_DIRS = 16;
@@ -134,32 +136,35 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     // return vec4f(P.r, P.g, 0.0, 1.0);
     // return vec4f(ao, ao, ao, 1.0);
 }
-`);
+        `);
+    }
 
-hbaopAoEffectShader.onBuildPipeline = (shader, engine)=>{
-    const device = engine.device;
+    onBuildPipeline(engine){
+        const device = engine.device;
 
-    shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-        label: "HBAO+ AO Bind Group Layout",
-        entries: [
-            BindGroupLayouts.TextureStorage2DArray(0, {'visibility':GPUShaderStage.COMPUTE, 'storageTexture':{'access': 'read-only'}}),
-            BindGroupLayouts.Texture2D(1, {'visibility':GPUShaderStage.COMPUTE}),
-            BindGroupLayouts.TextureStorage2DArray(2, {'visibility':GPUShaderStage.COMPUTE}),
-            BindGroupLayouts.Uniform(3, {'visibility':GPUShaderStage.COMPUTE})
-        ]
-    });
+        this.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
+            label: "HBAO+ AO Bind Group Layout",
+            entries: [
+                BindGroupLayouts.TextureStorage2DArray(0, {'visibility':GPUShaderStage.COMPUTE, 'storageTexture':{'access': 'read-only'}}),
+                BindGroupLayouts.Texture2D(1, {'visibility':GPUShaderStage.COMPUTE}),
+                BindGroupLayouts.TextureStorage2DArray(2, {'visibility':GPUShaderStage.COMPUTE}),
+                BindGroupLayouts.Uniform(3, {'visibility':GPUShaderStage.COMPUTE})
+            ]
+        });
 
-    shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "HBAO+ AO Pipeline Layout",
-        bindGroupLayouts: [
-            shader.localBindGroupLayout          // @group(0)
-        ]
-    });
+        this.pipelineSettings.layout = device.createPipelineLayout({
+            label: "HBAO+ AO Pipeline Layout",
+            bindGroupLayouts: [
+                this.localBindGroupLayout          // @group(0)
+            ]
+        });
 
 
+    }
 }
 
-ShaderStore.addShader(hbaopAoEffectShader);
+const defaultHBAOAOEffectShader = new HBAOAOEffectShader('defaultHBAOAOEffectShader');
+ShaderStore.addShader(defaultHBAOAOEffectShader);
 
 
 /*

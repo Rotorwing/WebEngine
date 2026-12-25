@@ -4,7 +4,7 @@ class HBAOPEffect {
         this._engine = engine;
 
         this.downsampleSize;
-        this.blurCount = 1;
+        this.blurCount = 2;
 
 
         this.linearDepthTexture;
@@ -69,7 +69,7 @@ class HBAOPEffect {
 
         // this._engine.device.pushErrorScope('validation');
         this.depthEffect.setup(depthTexture, this.linearDepthTexture);
-        this.deinterleaveEffect.setup(depthTexture, this.depthTextureArray);
+        this.deinterleaveEffect.setup(this.linearDepthTexture, this.depthTextureArray);
         this.AOEffect.setup(this.depthTextureArray, deferredNormal, this.aoTextureArray);
 
         this.interleaveEffect.setup(this.aoTextureArray, this.interleavedAOTexture);
@@ -93,7 +93,9 @@ class HBAOPEffect {
         this.deinterleaveEffect.compute(commandEncoder, engine);
         this.AOEffect.compute(commandEncoder, engine);
         this.interleaveEffect.render(commandEncoder, engine);
-        this.blurEffect.render(commandEncoder, engine);
+        if(this.blurCount > 0){
+            this.blurEffect.render(commandEncoder, engine);
+        }
         this.blendEffect.render(commandEncoder, engine);
 
         // this._engine.device.popErrorScope().then((err) => err && console.error(err.message));
@@ -109,6 +111,7 @@ class HBAOPEffect {
         this.depthTextureArray.resize(this.downsampleSize);
         this.aoTextureArray.resize(this.downsampleSize);
         const newSize = {width: this.depthTexture.width, height: this.depthTexture.height};
+        this.linearDepthTexture.resize(newSize)
         this.interleavedAOTexture.resize(newSize);
 
         let blurSize;
@@ -120,6 +123,8 @@ class HBAOPEffect {
         this.blurredTexturePing.resize(blurSize);
         this.blurredTexturePong.resize(blurSize);
 
+
+        this.depthEffect.onResize(engine);
         this.deinterleaveEffect.onResize(engine);
         this.AOEffect.onResize(engine);
         this.interleaveEffect.onResize(engine);

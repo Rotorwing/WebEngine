@@ -66,7 +66,7 @@ class SMAAEffect {
         this.blendRenderTexture = new RenderTexture(`${this.name}_blend`,{width: sourceTexture.width, height: sourceTexture.height}, sourceTexture.config.format, this._engine);
         this.blendRenderTexture.build();
 
-        this.sharedUniforms = new Uniform(`${this.name}_sharedUniform`, 0, this._engine.device, this._getUniformData(), 4);
+        this.sharedUniforms = new Uniform(`${this.name}_sharedUniform`, this._engine.device, this._getUniformData());
 
         this.edgeDetectionRenderTextureSampler = this._engine.device.createSampler({
             magFilter: 'linear',

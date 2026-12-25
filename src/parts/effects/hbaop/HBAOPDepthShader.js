@@ -1,4 +1,6 @@
-const hbaopDepthEffectShader = new EffectShader("hbaopDepthEffectShader",
+class HBAOPDepthEffectShader extends EffectShader {
+    constructor(label){
+        super(label ?? "HBAOPDepthEffectShader",
 /* glsl */ `
 
 struct Params {
@@ -38,38 +40,42 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     let depth = linearize(textureLoad(depthTexture, vec2i(input.uv*size), 0), params.near, params.far);
     return vec4(vec3(depth), 1.0);
 }
-`);
+        `);
 
-// deferredCompositeShader.addUniformRequirement("GlobalUniforms", 0, Float32Array, 16);
-// deferredCompositeShader.addUniformRequirement("uniformData", 1, Float32Array, 256 * 4); // 256 vec4s
+        // deferredCompositeShader.addUniformRequirement("GlobalUniforms", 0, Float32Array, 16);
+        // deferredCompositeShader.addUniformRequirement("uniformData", 1, Float32Array, 256 * 4); // 256 vec4s
 
-// hbaopDepthEffectShader.addTextureRequirement("renderResult", 0, true);
-
-
-hbaopDepthEffectShader.pipelineSettings.fragment.targets = [
-    {format: "r16float"},
-];
-hbaopDepthEffectShader.pipelineSettings.depthStencil = undefined;
-
-hbaopDepthEffectShader.onBuildPipeline = (shader, engine)=>{
-    const device = engine.device;
-
-    shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-        label: "HBAO+ Depth Bind Group Layout",
-        entries: [
-            BindGroupLayouts.TextureDepth2D(0),
-            BindGroupLayouts.Uniform(1)
-        ]
-    });
-
-    shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "HBAO+ Depth Pipeline Layout",
-        bindGroupLayouts: [
-            shader.localBindGroupLayout          // @group(0)
-        ]
-    });
+        // hbaopDepthEffectShader.addTextureRequirement("renderResult", 0, true);
 
 
+        this.pipelineSettings.fragment.targets = [
+            {format: "r16float"},
+        ];
+        this.pipelineSettings.depthStencil = undefined;
+    }
+
+    onBuildPipeline(engine){
+        const device = engine.device;
+
+        this.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
+            label: "HBAO+ Depth Bind Group Layout",
+            entries: [
+                BindGroupLayouts.TextureDepth2D(0),
+                BindGroupLayouts.Uniform(1)
+            ]
+        });
+
+        this.pipelineSettings.layout = device.createPipelineLayout({
+            label: "HBAO+ Depth Pipeline Layout",
+            bindGroupLayouts: [
+                this.localBindGroupLayout          // @group(0)
+            ]
+        });
+
+
+    }
 }
 
-ShaderStore.addShader(hbaopDepthEffectShader);
+const defaultHBAOPDepthEffectShader = new HBAOPDepthEffectShader('defaultHBAOPDepthEffectShader')
+
+ShaderStore.addShader(defaultHBAOPDepthEffectShader);

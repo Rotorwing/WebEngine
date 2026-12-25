@@ -1,4 +1,6 @@
-const SMAABlendingEffectShader = new EffectShader("SMAABlendingEffectShader",
+class SMAABlendingEffectShader extends EffectShader {
+    constructor(label){
+        super(label ?? "SMAABlendingEffectShader",
 /* glsl */ `
 
 const MAX_SEARCH_STEPS: u32 = 16;
@@ -163,53 +165,35 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
 }
 `);
 
-SMAABlendingEffectShader.pipelineSettings.fragment.targets = [
-    {format: "rgba16float"},
-]
-SMAABlendingEffectShader.pipelineSettings.depthStencil = undefined;
+        this.pipelineSettings.fragment.targets = [
+            {format: "rgba16float"},
+        ];
+        this.pipelineSettings.depthStencil = undefined;
+    }
 
-SMAABlendingEffectShader.onBuildPipeline = (shader, engine)=>{
-    const device = engine.device;
+    onBuildPipeline(engine){
+        const device = engine.device;
 
-    shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-        label: "SMAA Blending Bind Group Layout",
-        entries: [
-            {
-                binding: 0, // uniforms
-                visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-                buffer: { type: "uniform" }
-            },
-            {
-                binding: 1, // colorTexture
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            },
-            {
-                binding: 2, // colorSampler
-                visibility: GPUShaderStage.FRAGMENT,
-                sampler: { type: "filtering" }
-            },
-            {
-                binding: 3, // blendTexture
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            },
-            {
-                binding: 4, //blendSampler
-                visibility: GPUShaderStage.FRAGMENT,
-                sampler: { type: "filtering" }
-            },
-        ]
-    });
+        this.localBindGroupLayout = device.createBindGroupLayout({
+            label: "SMAA Blending Bind Group Layout",
+            entries: [
+                BindGroupLayouts.Uniform(0, {'visibility': GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX}),
+                BindGroupLayouts.Texture2D(1),
+                BindGroupLayouts.Sampler(2),
+                BindGroupLayouts.Texture2D(3),
+                BindGroupLayouts.Sampler(4)
+            ]
+        });
 
-    shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "SMAA Blending Pipeline Layout",
-        bindGroupLayouts: [
-            shader.localBindGroupLayout          // @group(0)
-        ]
-    });
-
-
+        this.pipelineSettings.layout = device.createPipelineLayout({
+            label: "SMAA Blending Pipeline Layout",
+            bindGroupLayouts: [
+                this.localBindGroupLayout
+            ]
+        });
+    }
 }
 
-ShaderStore.addShader(SMAABlendingEffectShader);
+const defaultSMAABlendingEffectShader = new SMAABlendingEffectShader("defaultSMAABlendingEffectShader");
+
+ShaderStore.addShader(defaultSMAABlendingEffectShader);

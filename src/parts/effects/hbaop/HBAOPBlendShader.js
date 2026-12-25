@@ -1,4 +1,6 @@
-const HBAOPBlendEffectShader = new EffectShader("HBAOPBlendEffectShader",
+class HBAOPBlendEffectShader extends EffectShader {
+    constructor(label){
+        super(label ?? "HBAOPBlendEffectShader",
 /* glsl */ `
 
 struct VertexOutput {
@@ -41,33 +43,37 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     // return vec4f(vec3(ao*ao*ao), 1.0);
     return vec4f(color.rgb*vec3(ao), 1.0);
 }
-`);
+        `);
 
-HBAOPBlendEffectShader.pipelineSettings.fragment.targets = [
-    {format: "rgba16float"},
-]
-HBAOPBlendEffectShader.pipelineSettings.depthStencil = undefined;
-
-HBAOPBlendEffectShader.onBuildPipeline = (shader, engine)=>{
-    const device = engine.device;
-
-    shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-        label: "HBAO+ Blur Bind Group Layout",
-        entries: [
-            BindGroupLayouts.Texture2D(0),
-            // BindGroupLayouts.Sampler(1),
-            BindGroupLayouts.Texture2D(1),
+        this.pipelineSettings.fragment.targets = [
+            {format: "rgba16float"},
         ]
-    });
+        this.pipelineSettings.depthStencil = undefined;
 
-    shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "HBAO+ Blur Pipeline Layout",
-        bindGroupLayouts: [
-            shader.localBindGroupLayout          // @group(0)
-        ]
-    });
+    }
+
+    onBuildPipeline(engine){
+        const device = engine.device;
+
+        this.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
+            label: "HBAO+ Blur Bind Group Layout",
+            entries: [
+                BindGroupLayouts.Texture2D(0),
+                // BindGroupLayouts.Sampler(1),
+                BindGroupLayouts.Texture2D(1),
+            ]
+        });
+
+        this.pipelineSettings.layout = device.createPipelineLayout({
+            label: "HBAO+ Blur Pipeline Layout",
+            bindGroupLayouts: [
+                this.localBindGroupLayout          // @group(0)
+            ]
+        });
 
 
+    }
 }
 
-ShaderStore.addShader(HBAOPBlendEffectShader);
+const defaultHBAOPBlendEffectShader = new HBAOPBlendEffectShader('defaultHBAOPBlendEffectShader');
+ShaderStore.addShader(defaultHBAOPBlendEffectShader);

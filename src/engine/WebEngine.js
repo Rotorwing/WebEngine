@@ -70,19 +70,19 @@ class WebEngine {
             { // deferredTarget0
                 view: undefined,
                 clearValue: [1.0, 1.0, 1.0, 1.0],
-                loadOp: 'clear',
+                loadOp: 'load',
                 storeOp: 'store',
             },
             { // deferredTarget1
                 view: undefined,
                 clearValue: [0.0, 0.0, 0.0, 1.0],
-                loadOp: 'clear',
+                loadOp: 'load',
                 storeOp: 'store',
             },
             { // deferredTarget2
                 view: undefined,
                 clearValue: [0.0, 0.0, 0.0, 1.0],
-                loadOp: 'clear',
+                loadOp: 'load',
                 storeOp: 'store',
             },
             ],
@@ -102,6 +102,8 @@ class WebEngine {
             "clearLightTarget": null,
         };
         this.effects = [];//new DeferredCompositeEffect("deferredComposite",this, ShaderStore.shaders['deferredCompositeShader'])];
+        this.effectDst = undefined;
+        this.effectSrc = undefined;
 
         this._lastDrawTime = performance.now();
         this._deltaTime = 1;
@@ -330,6 +332,8 @@ class WebEngine {
         this.deferredRenderTargets[WebEngine.EFFECT_PING] = new RenderTexture("effectPing", {width: this.getRenderWidth(), height: this.getRenderHeight()}, 'rgba16float', this),
         this.deferredRenderTargets[WebEngine.EFFECT_PONG] = new RenderTexture("effectPong", {width: this.getRenderWidth(), height: this.getRenderHeight()}, 'rgba16float', this),
         // ]
+        this.effectSrc = this.deferredRenderTargets[WebEngine.EFFECT_PING];
+        this.effectDst = this.deferredRenderTargets[WebEngine.EFFECT_PONG];
 
         this._updateRenderTargetViews();
     }
@@ -374,17 +378,81 @@ class WebEngine {
             effect.setup();
         }
 
-        const ssaoEffect = new HBAOPEffect("hbao", this);
-        ssaoEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PING], this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D], this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_1], this.deferredRenderTargets[WebEngine.EFFECT_PONG]);
-        this.effects.push(ssaoEffect);
+        this._addEffect(
+            (src, dst) => {
+                const ssaoEffect = new HBAOPEffect("hbao", this);
+                ssaoEffect.setup(src, this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D], this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_1], dst);
+                return ssaoEffect;
+            },
+            (src, dst) => {
+                this.inputColorTexture = src;
+                this.destinationTexture = dst;
+            }
+        );
 
-        // const smaaEffect = new SMAAEffect("smaa", this);
-        // smaaEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PING], this.deferredRenderTargets[WebEngine.EFFECT_PONG]);
-        // this.effects.push(smaaEffect);
+        // this._addEffect(
+        //     (src, dst) => {
+        //         const smaaEffect = new SMAAEffect("smaa", this);
+        //         smaaEffect.setup(src, dst);
+        //         return smaaEffect;
+        //     },
+        //     (src, dst) => {
+        //         this.sourceTexture = src;
+        //         this.destinationTexture = dst;
+        //     }
+        // );
 
-        const outputEffect = new OutputEffect("output",this)
-        outputEffect.setup(this.deferredRenderTargets[WebEngine.EFFECT_PONG]); //EFFECT_PONG EFFECT_PING
-        this.effects.push(outputEffect);
+        this._addEffect(
+            (src, dst) => {
+                const outputEffect = new OutputEffect("output",this);
+                outputEffect.setup(src); //EFFECT_PONG EFFECT_PING
+                return outputEffect;
+            },
+            (src, dst) => {
+                this.sourceTexture = src;
+            }
+        );
+    }
+
+    _addEffect(createCallback, setSrcDstCallback){
+        let effect = createCallback(this.effectSrc, this.effectDst);
+        effect.setSrcDstCallback = setSrcDstCallback.bind(effect);
+        this.effects.push(effect);
+
+        let tmpDst = this.effectDst;
+        this.effectDst = this.effectSrc;
+        this.effectSrc = tmpDst;
+    }
+
+    _removeEffect(effect){
+        let found = false;
+        let src;
+        let dst;
+        for(let i = 0; i < this.effects.length; i++){
+            if(!found){
+                if(this.effects[i] == effect){
+                    found = true;
+                    this.effects.pop(effect);
+                    i--;
+                }
+                continue;
+            }
+
+            if(i & 2 == 0){
+                src = this.deferredRenderTargets[WebEngine.EFFECT_PING];
+                dst = this.deferredRenderTargets[WebEngine.EFFECT_PONG];
+            }else{
+                src = this.deferredRenderTargets[WebEngine.EFFECT_PONG];
+                dst = this.deferredRenderTargets[WebEngine.EFFECT_PING];
+            }
+            this.effects[i].setSrcDstCallback(src, dst);
+            
+        }
+        if(src){
+            let tmpSrc = src;
+            this.effectSrc = dst;
+            this.effectDst = tmpSrc;
+        }
     }
 // 
     _setupLights(){

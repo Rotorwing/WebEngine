@@ -1,6 +1,6 @@
 class OutputEffect extends Effect {
     constructor(name, engine, shader) {
-        super(name, engine, shader ?? ShaderStore.shaders['outputEffectShader']);
+        super(name, engine, shader ?? ShaderStore.shaders['defaultOutputEffectShader']);
 
         this.renderDescriptor = {
             colorAttachments: [

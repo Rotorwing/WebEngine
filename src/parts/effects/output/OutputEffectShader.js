@@ -1,4 +1,6 @@
-const outputEffectShader = new EffectShader("outputEffectShader",
+class OutputEffectShader extends EffectShader{
+    constructor(label){
+        super(label ?? "outputEffectShader",
 /* glsl */ `
 
 struct VertexOutput {
@@ -37,7 +39,34 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
 
     return vec4f(finalColor, 1.0);
 }
-`);
+        `);
+
+        this.pipelineSettings.depthStencil = undefined;
+
+    }
+
+    onBuildPipeline(engine){
+        const device = engine.device;
+
+        this.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
+            label: "Output Bind Group Layout",
+            entries: [
+                {
+                    binding: 0, // renderResult
+                    visibility: GPUShaderStage.FRAGMENT,
+                    texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
+                },
+            ]
+        });
+
+        this.pipelineSettings.layout = device.createPipelineLayout({
+            label: "Output Pipeline Layout",
+            bindGroupLayouts: [
+                this.localBindGroupLayout          // @group(0)
+            ]
+        });
+    }
+}
 
 // deferredCompositeShader.addUniformRequirement("GlobalUniforms", 0, Float32Array, 16);
 // deferredCompositeShader.addUniformRequirement("uniformData", 1, Float32Array, 256 * 4); // 256 vec4s
@@ -48,30 +77,7 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
 // outputEffectShader.pipelineSettings.fragment.targets = [
 //     {format: "bgra8unorm"}, // Need to get this from engine
 // ];
-outputEffectShader.pipelineSettings.depthStencil = undefined;
 
-outputEffectShader.onBuildPipeline = (shader, engine)=>{
-    const device = engine.device;
+const defaultOutputEffectShader = new OutputEffectShader('defaultOutputEffectShader');
 
-    shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-        label: "Output Bind Group Layout",
-        entries: [
-            {
-                binding: 0, // renderResult
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            },
-        ]
-    });
-
-    shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "Output Pipeline Layout",
-        bindGroupLayouts: [
-            shader.localBindGroupLayout          // @group(0)
-        ]
-    });
-
-
-}
-
-ShaderStore.addShader(outputEffectShader);
+ShaderStore.addShader(defaultOutputEffectShader);

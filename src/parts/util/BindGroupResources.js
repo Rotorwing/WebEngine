@@ -37,10 +37,10 @@ class BindGroupResources {
     }
 
     addBuffer(binding, buffer){
-        this.addResource(binding, buffer);
+        this.addResource(binding, { buffer });
     }
     addUniform(binding, uniform){
-        this.addBuffer(binding, uniform);
+        this.addBuffer(binding, uniform.buffer ?? uniform);
     }
 
     setTextureView(binding, view){
@@ -54,8 +54,8 @@ class BindGroupResources {
     setBuffer(binding, buffer){
         this.setResource(binding, { buffer });
     }
-    setUniform(binding, buffer){
-        this.setBuffer(binding, buffer);
+    setUniform(binding, uniform){
+        this.setBuffer(binding, uniform.buffer ?? uniform);
     }
 
     getEntries(){

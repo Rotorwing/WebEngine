@@ -1,4 +1,6 @@
-const SMAAEdgeEffectShader = new EffectShader("SMAAEdgeEffectShader",
+class SMAAEdgeEffectShader extends EffectShader {
+    constructor(label){
+        super(label ?? "SMAAEdgeEffectShader",
 /* glsl */ `
 
 const LUMA_THRESHOLD: f32 = 0.05;
@@ -112,33 +114,31 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
 }
 `);
 
-SMAAEdgeEffectShader.pipelineSettings.fragment.targets = [
-    {format: "rgba16float"},
-]
-SMAAEdgeEffectShader.pipelineSettings.depthStencil = undefined;
+        this.pipelineSettings.fragment.targets = [
+            {format: "rgba16float"},
+        ];
+        this.pipelineSettings.depthStencil = undefined;
+    }
 
-SMAAEdgeEffectShader.onBuildPipeline = (shader, engine)=>{
-    const device = engine.device;
+    onBuildPipeline(engine){
+        const device = engine.device;
 
-    shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-        label: "SMAA Edge Bind Group Layout",
-        entries: [
-            {
-                binding: 0, // inputTexture
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            },
-        ]
-    });
+        this.localBindGroupLayout = device.createBindGroupLayout({
+            label: "SMAA Edge Bind Group Layout",
+            entries: [
+                BindGroupLayouts.Texture2D(0)
+            ]
+        });
 
-    shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "SMAA Edge Pipeline Layout",
-        bindGroupLayouts: [
-            shader.localBindGroupLayout          // @group(0)
-        ]
-    });
-
-
+        this.pipelineSettings.layout = device.createPipelineLayout({
+            label: "SMAA Edge Pipeline Layout",
+            bindGroupLayouts: [
+                this.localBindGroupLayout
+            ]
+        });
+    }
 }
 
-ShaderStore.addShader(SMAAEdgeEffectShader);
+const defaultSMAAEdgeEffectShader = new SMAAEdgeEffectShader("defaultSMAAEdgeEffectShader");
+
+ShaderStore.addShader(defaultSMAAEdgeEffectShader);

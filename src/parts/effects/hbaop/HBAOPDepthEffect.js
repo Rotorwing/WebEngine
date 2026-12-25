@@ -1,6 +1,6 @@
 class HBAOPDepthEffect extends Effect {
     constructor(name, engine, shader) {
-        super(name, engine, shader ?? ShaderStore.shaders['hbaopDepthEffectShader']);
+        super(name, engine, shader ?? ShaderStore.shaders['defaultHBAOPDepthEffectShader']);
 
         this.renderDescriptor = {
             colorAttachments: [

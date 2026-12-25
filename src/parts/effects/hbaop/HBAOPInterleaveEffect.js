@@ -1,6 +1,6 @@
 class HBAOPInterleaveEffect extends Effect {
     constructor(name, engine, shader) {
-        super(name, engine, shader ?? ShaderStore.shaders['HBAOPInterleaveEffectShader']);
+        super(name, engine, shader ?? ShaderStore.shaders['defaultHBAOPInterleaveEffectShader']);
 
         this.renderDescriptor = {
             colorAttachments: [
@@ -32,7 +32,7 @@ class HBAOPInterleaveEffect extends Effect {
         this.outputTexture = outputTexture;
 
         this.paramsUniform = new Uniform('HBAO-Depth', device, this.params);
-        this.updateParams();
+        // this.updateParams();
 
         this.addTextureViewBinding(0);
         this.addUniformBinding(1, this.paramsUniform.buffer);
@@ -46,7 +46,7 @@ class HBAOPInterleaveEffect extends Effect {
         // this.setUniform(1, this.paramsUniform.buffer);
 
         this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
-
+        this.updateParams();
         this._buildBindGroup();
     }
 

@@ -1,6 +1,6 @@
 class HBAOPBlendEffect extends Effect {
     constructor(name, engine, shader) {
-        super(name, engine, shader ?? ShaderStore.shaders['HBAOPBlendEffectShader']);
+        super(name, engine, shader ?? ShaderStore.shaders['defaultHBAOPBlendEffectShader']);
 
         this.renderDescriptor = {
             colorAttachments: [

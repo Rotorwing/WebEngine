@@ -64,7 +64,7 @@ class Effect {
             { // renderView
                 view: undefined,
                 clearValue: [0.0, 0.0, 0.0, 1.0],
-                loadOp: 'clear',
+                loadOp: 'load',
                 storeOp: 'store',
                 depthReadOnly: true,
             }

@@ -1,6 +1,6 @@
 class SMAAEdgeEffect extends Effect {
-    constructor(name, engine) {
-        super(name, engine, ShaderStore.getShader("SMAAEdgeEffectShader"));
+    constructor(name, engine, shader) {
+        super(name, engine, shader ?? ShaderStore.shaders['defaultSMAAEdgeEffectShader']);
 
         this.renderDescriptor = {
             colorAttachments: [
@@ -12,27 +12,25 @@ class SMAAEdgeEffect extends Effect {
                 depthReadOnly: true,
             }
             ],
-            // depthStencilAttachment: {
-            //     view: undefined,
-            //     depthClearValue: 1,
-            //     depthLoadOp: 'clear',
-            //     depthStoreOp: 'store',
-            // },
         };
 
+        this.inputTexture;
+        this.outputTexture;
     }
-    
-    setup(sourceTexture, destinationTexture){
-        const device = this._engine.device;
 
-        this._addInputTexture("input", 0, sourceTexture, null);
-        this._addOutputTexture("output", 0, destinationTexture);
+    setup(sourceTexture, destinationTexture){
+        this.inputTexture = sourceTexture;
+        this.outputTexture = destinationTexture;
+
+        this.addTextureViewBinding(0);
 
         this._build();
     }
 
-    computeWithPass(passEncoder, engine, globalBindGroup=null, vertexIndex=0, alterPass=null, callOnRender=true){
-        super.computeWithPass(passEncoder, engine, null, vertexIndex, alterPass, callOnRender);
+    _build(){
+        this.setTextureView(0, this.inputTexture.view);
+        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
+        this._buildBindGroup();
     }
 
     onRender(engine){

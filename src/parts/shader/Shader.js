@@ -56,7 +56,13 @@ class Shader {
 
         this.localBindGroupLayout = null;
 
-        this.onBuildPipeline = (shader, engine)=>{};
+        // this.onBuildPipeline = (shader, engine)=>{};
+    }
+    /**
+     * @param {WebEngine} engine 
+     */
+    onBuildPipeline(engine){
+
     }
 
     // addUniformRequirement(name, binding, Type, length){
@@ -83,7 +89,7 @@ class Shader {
             }
         }
 
-        this.onBuildPipeline(this, engine);
+        this.onBuildPipeline(engine);
 
         // console.log(this.pipelineSettings);
 

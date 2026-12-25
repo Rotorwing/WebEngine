@@ -1,4 +1,6 @@
-const deferredShader = new Shader("deferredShader",
+class DeferredShader extends Shader {
+    constructor(label){
+        super(label ?? "deferredShader",
 /* glsl */ `
 struct GlobalUniforms {
     viewProj: mat4x4f,
@@ -185,7 +187,7 @@ fn fs_main(input: VertexOutput) -> FragmentOutput {
         vec4f(0.0, metalnessValue, 0.0, 1.0)
     );
 }
-`);
+        `);
 
 // deferredShader.addUniformRequirement("GlobalUniforms", 0, Float32Array, 16);
 // deferredShader.addUniformRequirement("uniformData", 1, Float32Array, 256 * 4); // 256 vec4s
@@ -197,69 +199,72 @@ fn fs_main(input: VertexOutput) -> FragmentOutput {
 // deferredShader.addTextureRequirement("occlusionTexture", 7);
 // deferredShader.addTextureRequirement("emissiveTexture", 9);
 
-deferredShader.pipelineSettings.fragment.targets = [
-    {format: "rgba8unorm"},
-    {format: "rgba16float"},
-    {format: "rgba8unorm"},
-]
-
-deferredShader.onBuildPipeline = (shader, engine)=>{
-    const device = engine.device;
-
-    shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(1)
-        label: "Local Bind Group Layout",
-        entries: [
-            // {
-            //     binding: 0, // fragmentUniforms
-            //     visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-            //     buffer: { type: "uniform" }
-            // },
-            {
-                binding: 0, // diffuseTexture
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            },
-            {
-                binding: 1, // diffuseSampler
-                visibility: GPUShaderStage.FRAGMENT,
-                sampler: { type: "filtering" }
-            },
-            {
-                binding: 2, // normalTexture
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            },
-            {
-                binding: 3, // normalSampler
-                visibility: GPUShaderStage.FRAGMENT,
-                sampler: { type: "filtering" }
-            },
-            {
-                binding: 4, // roughnessTexture
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-            },
-            {
-                binding: 5, // roughnessSampler
-                visibility: GPUShaderStage.FRAGMENT,
-                sampler: { type: "filtering" }
-            },
+        this.pipelineSettings.fragment.targets = [
+            {format: "rgba8unorm"},
+            {format: "rgba16float"},
+            {format: "rgba8unorm"},
         ]
-    });
+    }
 
-    console.log('layout', shader.pipelineSettings.layout);
+    onBuildPipeline(engine){
+        const device = engine.device;
 
-    shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "Deferred Pipeline Layout",
-        bindGroupLayouts: [
-            WebEngine.sceneBindGroupLayout,     // @group(0)
-            shader.localBindGroupLayout          // @group(1)
-        ]
-    });
+        this.localBindGroupLayout = device.createBindGroupLayout({ // @group(1)
+            label: "Local Bind Group Layout",
+            entries: [
+                // {
+                //     binding: 0, // fragmentUniforms
+                //     visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+                //     buffer: { type: "uniform" }
+                // },
+                {
+                    binding: 0, // diffuseTexture
+                    visibility: GPUShaderStage.FRAGMENT,
+                    texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
+                },
+                {
+                    binding: 1, // diffuseSampler
+                    visibility: GPUShaderStage.FRAGMENT,
+                    sampler: { type: "filtering" }
+                },
+                {
+                    binding: 2, // normalTexture
+                    visibility: GPUShaderStage.FRAGMENT,
+                    texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
+                },
+                {
+                    binding: 3, // normalSampler
+                    visibility: GPUShaderStage.FRAGMENT,
+                    sampler: { type: "filtering" }
+                },
+                {
+                    binding: 4, // roughnessTexture
+                    visibility: GPUShaderStage.FRAGMENT,
+                    texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
+                },
+                {
+                    binding: 5, // roughnessSampler
+                    visibility: GPUShaderStage.FRAGMENT,
+                    sampler: { type: "filtering" }
+                },
+            ]
+        });
+
+        // console.log('layout', this.pipelineSettings.layout);
+
+        this.pipelineSettings.layout = device.createPipelineLayout({
+            label: "Deferred Pipeline Layout",
+            bindGroupLayouts: [
+                WebEngine.sceneBindGroupLayout,     // @group(0)
+                this.localBindGroupLayout          // @group(1)
+            ]
+        });
 
 
-    console.log('layout', shader.pipelineSettings.layout);
+        // console.log('layout', this.pipelineSettings.layout);
 
+    }
 }
 
-ShaderStore.addShader(deferredShader);
+const defaultDeferredShader = new DeferredShader('defaultDeferredShader');
+ShaderStore.addShader(defaultDeferredShader);

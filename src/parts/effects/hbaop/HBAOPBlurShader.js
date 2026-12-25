@@ -1,4 +1,6 @@
-const HBAOPBlurEffectShader = new EffectShader("HBAOPBlurEffectShader",
+class HBAOPBlurEffectShader extends EffectShader{
+    constructor(label){
+        super(label ?? "HBAOPBlurEffectShader",
 /* glsl */ `
 
 struct Params {
@@ -78,7 +80,7 @@ fn maxMinComp(val:vec4f) -> vec2f {
 }
 
 fn depthFalloff(dist:f32, i: u32) -> f32 {
-    let gain = mix(0.1, 1.5, step(4.5, f32(i))); //2.5 for 1/2 res
+    let gain = mix(0.1, 1.5, step(2.5, f32(i))); //2.5 for 1/2 res
     return clamp(1.025-dist*gain, 0.0, 1.0); //*2.5
 }
 
@@ -157,37 +159,41 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     // return vec4f(vec3(rightGain*0.5), 1.0);
     return vec4f(vec3f(avg), 1.0);
 }
-`);
+        `);
 
-HBAOPBlurEffectShader.pipelineSettings.fragment.targets = [
-    {format: "r16float"},
-]
-HBAOPBlurEffectShader.pipelineSettings.depthStencil = undefined;
-
-HBAOPBlurEffectShader.onBuildPipeline = (shader, engine)=>{
-    const device = engine.device;
-
-    shader.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-        label: "HBAO+ Blur Bind Group Layout",
-        entries: [
-            BindGroupLayouts.Texture2D(0),
-            BindGroupLayouts.Sampler(1),
-            // BindGroupLayouts.TextureDepth2D(2),
-            // BindGroupLayouts.DepthSampler(3),
-            BindGroupLayouts.Texture2D(2),
-            BindGroupLayouts.Sampler(3),
-            BindGroupLayouts.Uniform(4)
+        this.pipelineSettings.fragment.targets = [
+            {format: "r16float"},
         ]
-    });
+        this.pipelineSettings.depthStencil = undefined;
+    }
 
-    shader.pipelineSettings.layout = device.createPipelineLayout({
-        label: "HBAO+ Blur Pipeline Layout",
-        bindGroupLayouts: [
-            shader.localBindGroupLayout          // @group(0)
-        ]
-    });
+    onBuildPipeline(engine){
+        const device = engine.device;
 
+        this.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
+            label: "HBAO+ Blur Bind Group Layout",
+            entries: [
+                BindGroupLayouts.Texture2D(0),
+                BindGroupLayouts.Sampler(1),
+                // BindGroupLayouts.TextureDepth2D(2),
+                // BindGroupLayouts.DepthSampler(3),
+                BindGroupLayouts.Texture2D(2),
+                BindGroupLayouts.Sampler(3),
+                BindGroupLayouts.Uniform(4)
+            ]
+        });
+
+        this.pipelineSettings.layout = device.createPipelineLayout({
+            label: "HBAO+ Blur Pipeline Layout",
+            bindGroupLayouts: [
+                this.localBindGroupLayout          // @group(0)
+            ]
+        });
+
+
+    }
 
 }
 
-ShaderStore.addShader(HBAOPBlurEffectShader);
+const defaultHBAOPBlurEffectShader = new HBAOPBlurEffectShader('defaultHBAOPBlurEffectShader');
+ShaderStore.addShader(defaultHBAOPBlurEffectShader);

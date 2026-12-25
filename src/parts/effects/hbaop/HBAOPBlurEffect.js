@@ -1,6 +1,6 @@
 class HBAOPBlurEffect extends Effect {
     constructor(name, engine, shader) {
-        super(name, engine, shader ?? ShaderStore.shaders['HBAOPBlurEffectShader']);
+        super(name, engine, shader ?? ShaderStore.shaders['defaultHBAOPBlurEffectShader']);
 
         this.renderDescriptor = {
             colorAttachments: [

@@ -13,7 +13,7 @@ class LightBase extends Mesh {
 
         this._volumeMeshData = null;
         this._volumeBindGroup = null;
-        this._volumeShader = ShaderStore.getShader("volumeMaskShader");
+        this._volumeShader = ShaderStore.getShader("defaultVolumeMaskShader");
         this.volumeRenderDescriptor = {
             colorAttachments: [],
             depthStencilAttachment: {

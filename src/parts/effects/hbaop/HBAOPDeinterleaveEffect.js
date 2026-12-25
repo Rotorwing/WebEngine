@@ -1,6 +1,6 @@
 class HBAOPDeinterleaveEffect extends ComputeEffect {
     constructor(name, engine, shader) {
-        super(name, engine, shader ?? ShaderStore.shaders['HBAOPDeinterleaveEffectShader']);
+        super(name, engine, shader ?? ShaderStore.shaders['defaultHBAOPDeinterleaveEffectShader']);
 
         this.renderDescriptor = {};
 
@@ -14,13 +14,10 @@ class HBAOPDeinterleaveEffect extends ComputeEffect {
     setup(depthTexture, outputTextureArray){
         const device = this._engine.device;
 
-        this.depthTexture = depthTexture;
+        this.depthTexture = depthTexture; // depth should the linearized already
         this.outputTextureArray = outputTextureArray;
 
-        
-
         this.paramsUniform = new Uniform('HBAO-Deinter', device, this.params);
-        this.updateParams();
 
 
         this.addTextureViewBinding(0);
@@ -37,9 +34,10 @@ class HBAOPDeinterleaveEffect extends ComputeEffect {
             Math.ceil(this.outputTextureArray.height / 8)
         ]
 
-        this.setTextureView(0, this.depthTexture.depthView);
+        this.setTextureView(0, this.depthTexture.view);
         this.setTextureView(1, this.outputTextureArray.view);
         // this.setUniform(2, this.paramsUniform.buffer);
+        this.updateParams();
 
         this._buildBindGroup();
     }

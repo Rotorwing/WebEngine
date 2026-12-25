@@ -22,7 +22,7 @@ class ComputeShader extends Shader {
         this.pipelineSettings.module = this._module;
         this.pipelineSettings.compute.module = this._module;
 
-        this.onBuildPipeline(this, engine);
+        this.onBuildPipeline(engine);
 
         // console.log(this.pipelineSettings);
 

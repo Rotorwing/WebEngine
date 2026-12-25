@@ -1,6 +1,6 @@
 class StandardDeferredMaterial extends Material {
     constructor(name, engine) {
-        super(name, engine, ShaderStore.getShader('deferredShader'));
+        super(name, engine, ShaderStore.getShader('defaultDeferredShader'));
 
         this._diffuseColor = [1.0, 1.0, 1.0];
         this._roughnessFactor = 1.0;
