@@ -7,7 +7,7 @@ class HBAOPDepthEffect extends Effect {
             { // renderView
                 view: undefined,
                 clearValue: [0.0, 0.0, 0.0, 1.0],
-                loadOp: 'load',
+                loadOp: 'clear',
                 storeOp: 'store',
             }
             ],

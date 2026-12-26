@@ -70,19 +70,19 @@ class WebEngine {
             { // deferredTarget0
                 view: undefined,
                 clearValue: [1.0, 1.0, 1.0, 1.0],
-                loadOp: 'load',
+                loadOp: 'clear',
                 storeOp: 'store',
             },
             { // deferredTarget1
                 view: undefined,
                 clearValue: [0.0, 0.0, 0.0, 1.0],
-                loadOp: 'load',
+                loadOp: 'clear',
                 storeOp: 'store',
             },
             { // deferredTarget2
                 view: undefined,
                 clearValue: [0.0, 0.0, 0.0, 1.0],
-                loadOp: 'load',
+                loadOp: 'clear',
                 storeOp: 'store',
             },
             ],
@@ -124,6 +124,12 @@ class WebEngine {
             middle: 0,
         };
         this._mouseKeys = ['left', 'middle', 'right']
+
+        this._currentEncoderDetails = {
+            pipeline: null,
+            bindings: null,
+            meshData: null,
+        }
     }
 
 
@@ -319,6 +325,11 @@ class WebEngine {
 
         this.GPUBuffers['sceneUniforms'] = new StandardBuffer('sceneUniforms', this._device, this.globalUniformBufferSize, Float32Array, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
 
+        this.GPUBuffers['positions'].elementSize = 3;
+        this.GPUBuffers['normals'].elementSize = 3;
+        this.GPUBuffers['uvs'].elementSize = 2;
+        this.GPUBuffers['indices'].elementSize = 1;
+        this.GPUBuffers['uniforms'].elementSize = 4;
         // this.objectDataStorageBufferBlockSize = Math.max(64, this._device.limits.minStorageBufferOffsetAlignment);
     }
 
@@ -617,10 +628,24 @@ class WebEngine {
         let normalLength = this._toMultipleOf4(normals ? Math.max(128, normals.length) : 0);
         let uvLength = this._toMultipleOf4(uvs ? Math.max(128, uvs.length) : 0);
         let indexLength = this._toMultipleOf4(Math.max(128, indices.length));
+        
+        positionsLength = this._toMultipleOf4(positions.length);//this._toMultipleOf4(positions.length);
+        normalLength = positionsLength;
+        indexLength = this._toMultipleOf4(indices.length);//this._toMultipleOf4(indices.length);
+        uvLength = positionsLength/3*2;
+
+        // new method does not support different sized vertex buffers!
+        // positionsLength = Math.max(positionsLength, normalLength, uvLength);
+        // normalLength = positionsLength;
+        // uvLength = positionsLength/2;
 
         const positionIndex = this.GPUBuffers.positions.allocate(positionsLength, meshData.name);
-        const normalIndex = normals ? this.GPUBuffers.normals.allocate(normalLength, meshData.name) : null;
-        const uvIndex = uvs ? this.GPUBuffers.uvs.allocate(uvLength, meshData.name) : null;
+        // const normalIndex = normals ? this.GPUBuffers.normals.allocate(normalLength, meshData.name) : null;
+        // const uvIndex = uvs ? this.GPUBuffers.uvs.allocate(uvLength, meshData.name) : null;
+        const normalIndex = this.GPUBuffers.normals.allocate(normalLength, meshData.name);
+        const uvIndex = this.GPUBuffers.uvs.allocate(uvLength, meshData.name);
+        // const normalIndex = positionIndex;
+        // const uvIndex = positionIndex*2/3;
         const indexIndex = this.GPUBuffers.indices.allocate(indexLength, meshData.name);
 
         if(positionIndex == -1 || indexIndex == -1 || (normals && normalIndex == -1) || (uvs && uvIndex == -1)){
@@ -628,6 +653,7 @@ class WebEngine {
         }
 
         console.log(`Adding mesh data: ${meshData.name}. Position index: ${positionIndex}, position Length: ${positionsLength}`);
+        console.log(`Position index. count ${this.GPUBuffers.positions.packer.emptyBlocks.length}, start ${this.GPUBuffers.positions.packer.emptyBlocks[0].start}, start ${this.GPUBuffers.positions.packer.emptyBlocks[0].end}, length ${this.GPUBuffers.positions.packer.emptyBlocks[0].length}`);
         this._writeToBuffer('positions', positions, positionIndex);
         meshData.indexes.positions = positionIndex;
 
@@ -707,27 +733,13 @@ class WebEngine {
         // this._updateRenderTargetViews();
 
         // const colorTexture = this._context.getCurrentTexture();
-        const renderPassDescriptor = this.deferredRenderDescriptor;
         // renderPassDescriptor.colorAttachments[3].view = colorTexture.createView();
 
         const commandEncoder = this._device.createCommandEncoder();
-        const passEncoder = commandEncoder.beginRenderPass(renderPassDescriptor);
 
-
-        this._bindSceneData(passEncoder);
-
-        this.debugInfo.meshCount = this.meshes.length;
-        this.debugInfo.meshDraws = 0;
-        for(const mesh of this.meshes){
-            if(this._shouldCull(mesh)){
-                continue;
-            }
-            this.debugInfo.meshDraws ++;
-            this._renderMesh(mesh, passEncoder);
-        }
+        this._renderMeshes(commandEncoder);
         // console.log(`Drew: ${drawn}/${this.meshes.length}`);
 
-        passEncoder.end();
 
         this._renderLights(commandEncoder);
 
@@ -791,11 +803,42 @@ class WebEngine {
         return !intersects; // If the mesh intersects the frustum, it should not be rendered
     }
 
+    _renderMeshes(commandEncoder){
+        const renderPassDescriptor = this.deferredRenderDescriptor;
+        const passEncoder = commandEncoder.beginRenderPass(renderPassDescriptor);
+
+        this._bindSceneData(passEncoder);
+
+        this.debugInfo.meshCount = this.meshes.length;
+        this.debugInfo.meshDraws = 0;
+
+        this._currentEncoderDetails.meshData = null;
+
+        passEncoder.setVertexBuffer(0, this.GPUBuffers['positions'].buffer);
+        passEncoder.setVertexBuffer(1, this.GPUBuffers['normals'].buffer);
+        passEncoder.setVertexBuffer(2, this.GPUBuffers['uvs'].buffer);
+        passEncoder.setIndexBuffer(this.GPUBuffers['indices'].buffer, 'uint16');
+
+        for(const mesh of this.meshes){
+            if(this._shouldCull(mesh)){
+                continue;
+            }
+            this.debugInfo.meshDraws ++;
+            this._renderMesh(mesh, passEncoder);
+        }
+        passEncoder.end();
+    }
+
     _renderMesh(mesh, passEncoder){
         const material = mesh.material;
         if(!material){ return -1; }
         const pipeline = material.pipeline; //this.pipelines['testPipeline'];//this.getPipeline(mesh.material.pipelineLabel);
-        passEncoder.setPipeline(pipeline);
+        
+        // Don't set the pipeline if the last mesh used the same material
+        if(this._currentEncoderDetails.pipeline != pipeline){
+            passEncoder.setPipeline(pipeline);
+            this._currentEncoderDetails.pipeline = pipeline;
+        }
 
         // mesh.rotation = glMatrix.quat.fromEuler(glMatrix.quat.create(), performance.now() / 1000 * 22, performance.now() / 1000 * 30, 0);
         // mesh.scale = glMatrix.vec3.fromValues(0.2, 0.2, 0.2);
@@ -806,26 +849,16 @@ class WebEngine {
 
         // material.updateUniforms();
         // material._buildBindGroup();
-        
 
         passEncoder.setBindGroup(1, material.bindGroup);
-        // Set vertex buffers
-        passEncoder.setVertexBuffer(0, this.GPUBuffers['positions'].buffer, mesh.meshData.indexes.positions * Float32Array.BYTES_PER_ELEMENT);
-        if(mesh.meshData._normals){
-            passEncoder.setVertexBuffer(1, this.GPUBuffers['normals'].buffer, mesh.meshData.indexes.normals * Float32Array.BYTES_PER_ELEMENT);
-        }
-        if(mesh.meshData._uvs){
-            passEncoder.setVertexBuffer(2, this.GPUBuffers['uvs'].buffer, mesh.meshData.indexes.uvs * Float32Array.BYTES_PER_ELEMENT);
-        }
 
-        // Set index buffer
-        passEncoder.setIndexBuffer(this.GPUBuffers['indices'].buffer, 'uint16', mesh.meshData.indexes.indices * Uint16Array.BYTES_PER_ELEMENT);
-
-        // Draw the mesh
-        // passEncoder.drawIndexed(mesh.meshData._indices.length);
-        // passEncoder.draw(mesh.meshData._indices.length, 1, 0, mesh.uniformIndex);
-
-        passEncoder.drawIndexed(mesh.meshData.indexCount, 1, 0, 0, mesh.uniformIndex/4); // Divide by 4 because it is indexed by blocks of vec4s
+        passEncoder.drawIndexed(
+            mesh.meshData.indexCount, // number of vert-indexes
+            1, // # instances to draw
+            mesh.meshData.indexes.indices * (window.o ?? 1) ,// * Uint16Array.BYTES_PER_ELEMENT, // index offset
+            mesh.meshData.indexes.positions/3 * (window.p ?? 1),//* 4 * Float32Array.BYTES_PER_ELEMENT, // vertex buffer offset
+            mesh.uniformIndex/4 // Divide by 4 because it is indexed by blocks of vec4s
+        ); 
     }
 
     _renderLights(commandEncoder){
@@ -852,6 +885,11 @@ class WebEngine {
             this.debugInfo.lightDraws ++;
         }
         // passEncoder.end();
+
+        // Every light triggers a stencil -> fullscreen.  This has to be changed
+        // before any binding/pipeline optimizations can happen
+        this._currentEncoderDetails.pipeline = null;
+        this._currentEncoderDetails.bindings = 'light_draw'
     }
 
     _renderEffects(commandEncoder){
@@ -874,6 +912,10 @@ class WebEngine {
             // passEncoder.end();
 
         }
+        // Every effect will have it's own binds a pipelines, its not worth
+        // trying to optimize those calls
+        this._currentEncoderDetails.pipeline = null;
+        this._currentEncoderDetails.bindings = 'light_draw'
     }
 
     _updatePhysics(){

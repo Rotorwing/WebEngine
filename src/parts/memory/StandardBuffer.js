@@ -9,7 +9,7 @@ class StandardBuffer {
 
         this.BYTES_PER_ELEMENT = this._type.BYTES_PER_ELEMENT;
 
-        this._elementSize = 4; // assume vec4f packing
+        this._elementSize = 1; // assume vec4f packing
 
         this._createBuffer();
 
@@ -39,6 +39,10 @@ class StandardBuffer {
 
     get elementSize() {
         return this._elementSize;
+    }
+
+    set elementSize(size) {
+        this._elementSize = size;
     }
 
     write(data, index = 0) {

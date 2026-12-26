@@ -19,7 +19,7 @@ struct GlobalUniforms {
 // @group(1) @binding(0) var<uniform> vsUniforms: VSUniforms;
 
 struct VertexInput {
-    @location(0) position: vec4f,
+    @location(0) position: vec3f,
     @location(1) normal: vec3f,
     @location(2) texcoord: vec2f,
     @builtin(instance_index) offset: u32
@@ -66,7 +66,7 @@ fn vs_main(input: VertexInput) -> VertexOutput {
     // let extraColor = uniformData[offset + 4]; 
     
     var output: VertexOutput;
-    output.worldPosition = world * input.position;
+    output.worldPosition = world * vec4(input.position,1.0);
     output.position = globalUniforms.viewProj * output.worldPosition;
     output.normal = worldNormal * input.normal;
     output.UV = input.texcoord;
