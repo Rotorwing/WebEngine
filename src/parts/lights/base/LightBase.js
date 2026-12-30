@@ -15,6 +15,7 @@ class LightBase extends Mesh {
         this._volumeBindGroup = null;
         this._volumeShader = ShaderStore.getShader("defaultVolumeMaskShader");
         this.volumeRenderDescriptor = {
+            label: 'defaultLightVolumeRenderDescriptor',
             colorAttachments: [],
             depthStencilAttachment: {
                 view: undefined,
@@ -83,7 +84,6 @@ class LightBase extends Mesh {
 
         passEncoder.setVertexBuffer(0, GPUBuffers['positions'].buffer, this._volumeMeshData.indexes.positions * Float32Array.BYTES_PER_ELEMENT);
         passEncoder.setIndexBuffer(GPUBuffers['indices'].buffer, 'uint16', this._volumeMeshData.indexes.indices * Uint16Array.BYTES_PER_ELEMENT);
-
 
         passEncoder.drawIndexed(this._volumeMeshData.indexCount, 1, 0, 0, this.uniformIndex/4);
         passEncoder.end();

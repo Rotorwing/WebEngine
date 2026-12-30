@@ -3,6 +3,7 @@ class HBAOPAOEffect extends ComputeEffect {
         super(name, engine, shader ?? ShaderStore.shaders['defaultHBAOAOEffectShader']);
 
         this.renderDescriptor = {
+            label: 'HBAOPAOEffectRenderDescriptor',
             colorAttachments: [
             { // renderView
                 view: undefined,

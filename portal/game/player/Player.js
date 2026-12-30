@@ -6,7 +6,7 @@ class Player extends TransformNode {
         super("player");
         this.engine = engine;
 
-        this.height = 2.8;
+        this.height = 2.3;
         this.radius = 0.45;
 
         this.moveVelocity = 4.5;
@@ -46,9 +46,9 @@ class Player extends TransformNode {
         }
         this.physicsBody.setShapeMask(PHYSICS_MASKS.PLAYER);
 
-        this.debugMesh = new Box("PlayerDebug", this.engine, this.radius*2, this.height, this.radius*2, new StandardDeferredMaterial("playerViz", this.engine));
-        this.debugMesh.parent = this;
-        engine.addMesh(this.debugMesh);
+        // this.debugMesh = new Box("PlayerDebug", this.engine, this.radius*2, this.height, this.radius*2, new StandardDeferredMaterial("playerViz", this.engine));
+        // this.debugMesh.parent = this;
+        // engine.addMesh(this.debugMesh);
 
     //     this.anchorBody = new PhysicsBody(new TransformNode(), PhysicsMotionType.STATIC, true, this.physicsPlugin);
 

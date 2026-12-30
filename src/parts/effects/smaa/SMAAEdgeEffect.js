@@ -36,11 +36,9 @@ class SMAAEdgeEffect extends Effect {
     onRender(engine){
         super.onRender(engine);
 
-        this.renderDescriptor.colorAttachments[0].view = this.outputTextures["output"].view;
     }
 
     onResize(engine){
-        this.renderDescriptor.colorAttachments[0].view = this.outputTextures["output"].view;
         this._build();
     }
 }

@@ -7,6 +7,7 @@ class WebEngine {
     static DEFERRED_TARGET_D = 3;
     static EFFECT_PING = 4;
     static EFFECT_PONG = 5;
+    static FORWARD_TARGET = 6;
 
     constructor (canvas){
         this._canvas = canvas;
@@ -27,6 +28,8 @@ class WebEngine {
         this.pipelines = {};
         this.nodes = [];
         this.meshes = [];
+        this.deferredMeshes = [];
+        this.forwardMeshes = [];
         this.lights = [];
         this.materials = [];
         this.meshData = [];
@@ -66,6 +69,7 @@ class WebEngine {
         // this.objectDataStorageBufferBlockSize = 256;
 
         this.deferredRenderDescriptor = {
+            label: "EngineDeferredRenderDescriptor",
             colorAttachments: [
             { // deferredTarget0
                 view: undefined,
@@ -90,6 +94,26 @@ class WebEngine {
                 view: undefined,
                 depthClearValue: 1,
                 depthLoadOp: 'clear',
+                depthStoreOp: 'store',
+
+                stencilReadOnly: true,
+            },
+        };
+
+        this.forwardRenderDescriptor = {
+            label: "EngineForwardRenderDescriptor",
+            colorAttachments: [
+            { // deferredTarget0
+                view: undefined,
+                clearValue: [0.0, 0.0, 0.0, 0.0],
+                loadOp: 'clear',
+                storeOp: 'store',
+            },
+            ],
+            depthStencilAttachment: {
+                view: undefined,
+                // depthClearValue: 1,
+                depthLoadOp: 'load',
                 depthStoreOp: 'store',
 
                 stencilReadOnly: true,
@@ -127,6 +151,7 @@ class WebEngine {
 
         this._currentEncoderDetails = {
             pipeline: null,
+            material: null,
             bindings: null,
             meshData: null,
         }
@@ -342,6 +367,8 @@ class WebEngine {
 
         this.deferredRenderTargets[WebEngine.EFFECT_PING] = new RenderTexture("effectPing", {width: this.getRenderWidth(), height: this.getRenderHeight()}, 'rgba16float', this),
         this.deferredRenderTargets[WebEngine.EFFECT_PONG] = new RenderTexture("effectPong", {width: this.getRenderWidth(), height: this.getRenderHeight()}, 'rgba16float', this),
+
+        this.deferredRenderTargets[WebEngine.FORWARD_TARGET] = new RenderTexture("forwardTarget", {width: this.getRenderWidth(), height: this.getRenderHeight()}, 'rgba8unorm', this),
         // ]
         this.effectSrc = this.deferredRenderTargets[WebEngine.EFFECT_PING];
         this.effectDst = this.deferredRenderTargets[WebEngine.EFFECT_PONG];
@@ -354,6 +381,9 @@ class WebEngine {
         this.deferredRenderDescriptor.colorAttachments[1].view = this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_1].view;
         this.deferredRenderDescriptor.colorAttachments[2].view = this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_2].view;
         this.deferredRenderDescriptor.depthStencilAttachment.view = this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D].view;
+
+        this.forwardRenderDescriptor.colorAttachments[0].view = this.deferredRenderTargets[WebEngine.FORWARD_TARGET].view;
+        this.forwardRenderDescriptor.depthStencilAttachment.view = this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D].view;
     }
 
     _setupSceneBindGroup(){
@@ -391,12 +421,36 @@ class WebEngine {
 
         this._addEffect(
             (src, dst) => {
+                const forwardMergeEffect = new AlphaOverEffect("forwardMerge",this);
+                forwardMergeEffect.setup(src, this.deferredRenderTargets[WebEngine.FORWARD_TARGET], dst);
+                return forwardMergeEffect;
+            },
+            (src, dst) => {
+                this.baseTexture = src;
+                this.destinationTexture = dst;
+            }
+        );
+
+        this._addEffect(
+            (src, dst) => {
                 const ssaoEffect = new HBAOPEffect("hbao", this);
                 ssaoEffect.setup(src, this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_D], this.deferredRenderTargets[WebEngine.DEFERRED_TARGET_1], dst);
                 return ssaoEffect;
             },
             (src, dst) => {
                 this.inputColorTexture = src;
+                this.destinationTexture = dst;
+            }
+        );
+
+        this._addEffect(
+            (src, dst) => {
+                const tonemapEffect = new TonemapEffect("tonemap",this);
+                tonemapEffect.setup(src, dst);
+                return tonemapEffect;
+            },
+            (src, dst) => {
+                this.sourceTexture = src;
                 this.destinationTexture = dst;
             }
         );
@@ -413,6 +467,7 @@ class WebEngine {
         //     }
         // );
 
+        // This should be replaced with a copyTextureToTexture command;
         this._addEffect(
             (src, dst) => {
                 const outputEffect = new OutputEffect("output",this);
@@ -536,12 +591,20 @@ class WebEngine {
 
         // Add mesh data to buffers if the node has it
         if(node.meshData && !this.getMeshDataLoaded(node.meshData)){
+
+            // if(node.material instanceof StandardLineMaterial){
+            //     this.addMeshData(node.getWireframeMeshData?.());
+            // }else{
             this.addMeshData(node.meshData);
+            // }
         }
 
         // allocate the room the node wants for uniforms
         node.uniformIndex = this._allocateDataBuffer(node.name, node.uniformLength);
-        this._writeNodeDataToBuffer(node);
+
+        // this._writeNodeDataToBuffer(node);
+        node.dirtyTransform?.();
+        node.dirtyUniforms?.();
     }
 
     removeNode(node){
@@ -564,6 +627,11 @@ class WebEngine {
 
         if(mesh.material){
             this.addMaterial(mesh.material);
+        }
+        if(mesh.material?.isDeferred){
+            this.deferredMeshes.push(mesh);
+        }else{
+            this.forwardMeshes.push(mesh);
         }
 
         this.sortMeshes();
@@ -606,6 +674,8 @@ class WebEngine {
 
     sortMeshes(){
         this.meshes.sort(this._meshSortFunction);
+        this.forwardMeshes.sort(this._meshSortFunction);
+        this.deferredMeshes.sort(this._meshSortFunction);
     }
 
     _meshSortFunction(a, b){
@@ -705,7 +775,10 @@ class WebEngine {
     }
 
     _writeNodeDataToBuffer(node){
-        this._writeToBuffer('uniforms', node.getUniformBuffer(), node.uniformIndex);
+        if(node.isDirtyUniforms()){
+            this._writeToBuffer('uniforms', node.getUniformBuffer(), node.uniformIndex);
+            node.cleanUniforms();
+        }
     }
 
     createPipeline(label, configuration){
@@ -735,9 +808,14 @@ class WebEngine {
         // const colorTexture = this._context.getCurrentTexture();
         // renderPassDescriptor.colorAttachments[3].view = colorTexture.createView();
 
-        const commandEncoder = this._device.createCommandEncoder();
+        const commandEncoder = this._device.createCommandEncoder({label:"mainEncoder"});
 
-        this._renderMeshes(commandEncoder);
+
+        this.debugInfo.meshCount = this.meshes.length;
+        this.debugInfo.meshDraws = 0;
+
+        this._renderMeshes(commandEncoder, this.deferredMeshes, this.deferredRenderDescriptor);
+        this._renderMeshes(commandEncoder, this.forwardMeshes, this.forwardRenderDescriptor);
         // console.log(`Drew: ${drawn}/${this.meshes.length}`);
 
 
@@ -750,19 +828,7 @@ class WebEngine {
         this.onAfterRender.trigger();
 
         // FPS calculation
-        const now = performance.now();
-        const deltaTime = now - this._lastDrawTime;
-        this._lastDrawTime = now;
-        this._deltaTime = deltaTime;
-
-        this._frameTimes.push(deltaTime);
-        if (this._frameTimes.length > 5) {
-            this._frameTimes.shift(); // Keep only the last 5 frame times
-        }
-
-        // Calculate the average frame time
-        const avgFrameTime = this._frameTimes.reduce((sum, time) => sum + time, 0) / this._frameTimes.length;
-        this._fps = 1000 / avgFrameTime;
+        this._updatePerformanceStats();
 
         this._updateKeys();
         this._updateMouse();
@@ -803,23 +869,22 @@ class WebEngine {
         return !intersects; // If the mesh intersects the frustum, it should not be rendered
     }
 
-    _renderMeshes(commandEncoder){
-        const renderPassDescriptor = this.deferredRenderDescriptor;
+    _renderMeshes(commandEncoder, meshes, renderPassDescriptor){
+        // const renderPassDescriptor = this.deferredRenderDescriptor;
         const passEncoder = commandEncoder.beginRenderPass(renderPassDescriptor);
 
         this._bindSceneData(passEncoder);
 
-        this.debugInfo.meshCount = this.meshes.length;
-        this.debugInfo.meshDraws = 0;
-
         this._currentEncoderDetails.meshData = null;
+        this._currentEncoderDetails.material = null;
+        this._currentEncoderDetails.pipeline = null;
 
         passEncoder.setVertexBuffer(0, this.GPUBuffers['positions'].buffer);
         passEncoder.setVertexBuffer(1, this.GPUBuffers['normals'].buffer);
         passEncoder.setVertexBuffer(2, this.GPUBuffers['uvs'].buffer);
         passEncoder.setIndexBuffer(this.GPUBuffers['indices'].buffer, 'uint16');
 
-        for(const mesh of this.meshes){
+        for(const mesh of meshes){
             if(this._shouldCull(mesh)){
                 continue;
             }
@@ -850,13 +915,18 @@ class WebEngine {
         // material.updateUniforms();
         // material._buildBindGroup();
 
-        passEncoder.setBindGroup(1, material.bindGroup);
+        if(this._currentEncoderDetails.material != material){
+            if(material.bindGroup){
+                passEncoder.setBindGroup(1, material.bindGroup);
+            }
+            this._currentEncoderDetails.material = material;
+        }
 
         passEncoder.drawIndexed(
             mesh.meshData.indexCount, // number of vert-indexes
             1, // # instances to draw
-            mesh.meshData.indexes.indices * (window.o ?? 1) ,// * Uint16Array.BYTES_PER_ELEMENT, // index offset
-            mesh.meshData.indexes.positions/3 * (window.p ?? 1),//* 4 * Float32Array.BYTES_PER_ELEMENT, // vertex buffer offset
+            mesh.meshData.indexes.indices,// * Uint16Array.BYTES_PER_ELEMENT, // index offset
+            mesh.meshData.indexes.positions/3,//* 4 * Float32Array.BYTES_PER_ELEMENT, // vertex buffer offset
             mesh.uniformIndex/4 // Divide by 4 because it is indexed by blocks of vec4s
         ); 
     }
@@ -925,6 +995,22 @@ class WebEngine {
             return 
         }  
         this._physics.step(dt*0.001);
+    }
+
+    _updatePerformanceStats(){
+        const now = performance.now();
+        const deltaTime = now - this._lastDrawTime;
+        this._lastDrawTime = now;
+        this._deltaTime = deltaTime;
+
+        this._frameTimes.push(deltaTime);
+        if (this._frameTimes.length > 5) {
+            this._frameTimes.shift(); // Keep only the last 5 frame times
+        }
+
+        // Calculate the average frame time
+        const avgFrameTime = this._frameTimes.reduce((sum, time) => sum + time, 0) / this._frameTimes.length;
+        this._fps = 1000 / avgFrameTime;
     }
 
     getFPS(){

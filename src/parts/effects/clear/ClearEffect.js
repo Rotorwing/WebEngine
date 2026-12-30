@@ -5,6 +5,7 @@ class ClearEffect extends Effect {
         this.target = null;
 
         this.renderDescriptor = {
+            label: 'ClearEffectRenderDescriptor',
             colorAttachments: [
             { // renderView
                 view: undefined,

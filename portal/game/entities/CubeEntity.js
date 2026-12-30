@@ -10,7 +10,7 @@ class CubeEntity extends EntityBase {
 
         const physicsPlugin = this.engine.getPhysics()
         this.physicsBody = new PhysicsBody(this.root, PhysicsMotionType.DYNAMIC, false, physicsPlugin);
-        this.physicsShape = new PhysicsShapeBox(glMatrix.vec3.create(), glMatrix.quat.create(), glMatrix.vec3.fromValues(1.2,1.2,1.2), physicsPlugin);
+        this.physicsShape = new PhysicsShapeBox(glMatrix.vec3.create(), glMatrix.quat.create(), glMatrix.vec3.fromValues(1.1,1.1,1.1), physicsPlugin);
         this.physicsBody.shape = this.physicsShape;
         const massProps = this.physicsBody.computeMassProperties();
         massProps.mass = 2.5;
@@ -26,6 +26,6 @@ class CubeEntity extends EntityBase {
     }
 
     static onLoad(){
-        this.srcRootNode.scale = glMatrix.vec3.fromValues(0.6,0.6,0.6);
+        this.srcRootNode.scale = glMatrix.vec3.fromValues(0.55,0.55,0.55);
     }
 }

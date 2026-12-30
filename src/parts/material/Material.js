@@ -4,15 +4,38 @@ class Material {
         this._shader = shader;
         this._name = name;
 
+        this._isDeferred = true;
+
         // this._bindGroupLayout = null;
         this._bindGroup = null;
 
         this._uniforms = {};
         this._textures = {};
 
+        this.uniformIndex = 0;
+        this._dirtyUniforms = true;
+
         // this._buildUniforms();
         // this._buildTextures();
 
+    }
+    dirtyUniforms(){
+        this._dirtyUniforms = true;
+    }
+    cleanUniforms(){
+        this._dirtyUniforms = false;
+    }
+    isDirtyUniforms(){
+        return this._dirtyUniforms;
+    }
+    get uniformLength(){
+        return this.getUniformBuffer().length
+    }
+    getUniformBuffer(){
+        return [];
+    }
+    get isDeferred(){
+        return this._isDeferred;
     }
 
     setTexture(name, texture){

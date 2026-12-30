@@ -7,7 +7,7 @@
 async function main() {
 canvas = document.getElementById("renderCanvas");
 
-const engine = new WebEngine(canvas);
+const engine = new PortalEngine(canvas);
 window.engine = engine;
 
 const havok = await PhysicsLoader.loadHavok();
@@ -38,10 +38,11 @@ player.camera.setCameraRotation(-0.08, -2.64);
 
 // const glbNodes = await GLBLoader.loadBase64Async(window.demoMeshv2Glb, engine);
 // const glbNodes = await GLBLoader.loadZLibAsync(window.assets['demoMesh'], engine);
-const [buttonModes, cubeNodes, doorNodes] = await Promise.all([
+const [buttonModes, cubeNodes, doorNodes, portalNodes] = await Promise.all([
     ButtonEntity.load(engine),
     CubeEntity.load(engine),
     DoorEntity.load(engine),
+    PortalEntity.load(engine),
 ]);
 // for (const node of buttonModes) {
 //     engine.addMesh(node);
@@ -65,10 +66,17 @@ window.level = level;
 await level.load();
 
 
-light = new PointLight("pointLight1", engine, {intensity: 2.1, color: [1.0, 1.0, 1.0], range: 15.0});
+light = new PointLight("pointLight1", engine, {intensity: 1.5, color: [1.0, 1.0, 1.0], range: 15.0}); // 2.1
 light.setup();
 light.position = glMatrix.vec3.fromValues(0, 4, 0);
 engine.addLight(light);
+
+portalLight = new RingLight('tpl', engine, {intensity: 0.05, color: [1,0,0], range: 8, volumeResolution: 3});
+portalLight.setRotation(glMatrix.quat.fromEuler(glMatrix.quat.create(),-90,90,0));
+portalLight.setPosition(8.5,1.8,1);
+portalLight.setup();
+engine.addLight(portalLight);
+
 
 colored = [];
 for (let i = 0; i < 5; i++) {

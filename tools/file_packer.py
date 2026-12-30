@@ -65,6 +65,7 @@ files = [
     ["cubeMesh", "./assets/glb/cube-v3.glb", "./assets/js"],
     ["level1Mesh", "./assets/glb/level1-v6.glb", "./assets/js"]
     ["doorMesh", "./assets/glb/door-v1.glb", "./assets/js"],
+    ["portalMesh", "./assets/glb/portal-v1.glb", "./assets/js"],
     ["Havok", "./libs/HavokPhysics.wasm", "./src/physics"],
 ]
 

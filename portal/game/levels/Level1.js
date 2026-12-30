@@ -19,6 +19,21 @@ class Level1 extends LevelBase {
             }
         }
 
+        const portal1 = new PortalEntity(this.engine, "portal1", [0.8,0.6,0.2], false);
+        const portal2 = new PortalEntity(this.engine, "portal2", [0.2,0.3,0.9], false);
+
+        portal1.setRotation(glMatrix.quat.fromEuler(glMatrix.quat.create(),-90,90,0));
+        portal1.setPosition(8.5,1.8,1);
+
+        portal2.setRotation(glMatrix.quat.fromEuler(glMatrix.quat.create(),-90,0,0));
+        portal2.setPosition(5.5,1.8,2.5);
+
+        portal1.setPair(portal2);
+
+        portal1.addToScene(this.engine);
+        portal2.addToScene(this.engine);
+
+
         /** @type {ButtonEntity} */
         const button = this.getEntity("button");
         /** @type {DoorEntity} */

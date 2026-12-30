@@ -46,6 +46,37 @@ const R = 1.1; // radius of sampling disc
 fn falloff(x: f32) -> f32 {
     return 1.0 - x;
 }
+fn fast_atan2(y:f32, x:f32) -> f32{
+    let abs_x = abs(x);
+    let abs_y = abs(y);
+    let a = min(abs_x, abs_y) / max(abs_x, abs_y);
+    let s = a * a;
+    
+    // 3rd-order Remez minimax polynomial on [0, 1]
+    var r = ((-0.0464964749 * s + 0.15931422) * s - 0.327622764) * s * a + a;
+    
+    // Unfold octants branchlessly
+    if (abs_y > abs_x){ r = 1.57079637 - r; } // pi/2 - r
+    if (x < 0.0){       r = 3.14159274 - r; } // pi - r
+    if (y < 0.0){       r = -r;             }
+    return r;
+}
+
+fn ultra_fast_atan2(y:f32, x:f32) -> f32{
+    let abs_y = abs(y) + 1e-10; // prevents 0/0 NaN
+    var r = (x - abs_y) / (x + abs_y);
+    var angle = 0.785398163; // pi / 4
+    if (x < 0.0) {
+        r = (x + abs_y) / (abs_y - x);
+        angle = 2.35619449; // 3 * pi / 4
+    }
+    angle += (0.1963 * r * r - 0.9817) * r;
+    if(y < 0.0){
+        return -angle;
+    }else{
+        return angle;
+    }
+}
 
 @compute @workgroup_size(8, 8, 1)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
@@ -73,7 +104,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let e1 = normalize(dir3 - V*dot(dir3,V));
     let nx = dot(N, e1);
     let nz = max(dot(N, V), 0.0);
-    let tangentAngle = -atan2(-nx,nz);
+    let tangentAngle = -atan2(-nx,nz); // maybe a lut or something to speed up atan2?
     var prevH = tangentAngle;
     var horizonAngle = tangentAngle+0.001;
 

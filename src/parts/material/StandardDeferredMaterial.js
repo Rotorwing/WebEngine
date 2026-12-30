@@ -1,4 +1,5 @@
 class StandardDeferredMaterial extends Material {
+    static UnifiedBindGroup = undefined;
     constructor(name, engine) {
         super(name, engine, ShaderStore.getShader('defaultDeferredShader'));
 
@@ -27,10 +28,22 @@ class StandardDeferredMaterial extends Material {
     //     this.setAmbientOcclusionTexture(PlaceholderTextures.whiteTexture);
     //     this.setEmissiveTexture(PlaceholderTextures.blackTexture);
 
-        this.uniformIndex = 0;
-        this._dirtyUniforms = true;
+        this.useUnifiedBindGroup = false;
 
         this.setup(); // Setup doesn't need any args, so it can be called right away
+    }
+
+    _buildBindGroup(){
+        if(this.useUnifiedBindGroup){
+            if(!this.constructor.UnifiedBindGroup){
+                super._buildBindGroup();
+                this.constructor.UnifiedBindGroup = this._bindGroup;
+            }else{
+                this._bindGroup = this.constructor.UnifiedBindGroup;
+            }
+        }else{
+            super._buildBindGroup();
+        }
     }
 
     setup() {
@@ -69,18 +82,23 @@ class StandardDeferredMaterial extends Material {
 
     setDiffuseTexture(texture) {
         this.setTexture('diffuseTexture', texture);
+        // this.dirtyUniforms();
     }
     setRoughnessTexture(texture) {
         this.setTexture('roughnessTexture', texture);
+        // this.dirtyUniforms();
     }
     setNormalTexture(texture) {
         this.setTexture('normalTexture', texture);
+        // this.dirtyUniforms();
     }
     setAmbientOcclusionTexture(texture) {
         this.setTexture('ambientOcclusionTexture', texture);
+        // this.dirtyUniforms();
     }
     setEmissiveTexture(texture) {
         this.setTexture('emissiveTexture', texture);
+        // this.dirtyUniforms();
     }
 
     setDiffuseTextureTransform(offset, scale){
@@ -121,18 +139,6 @@ class StandardDeferredMaterial extends Material {
 
     _flattenTransform(transform){
         return [...transform.offset, ...transform.scale];
-    }
-
-    dirtyUniforms(){
-        this._dirtyUniforms = true;
-    }
-
-    isDirtyUniforms(){
-        return this._dirtyUniforms;
-    }
-
-    get uniformLength(){
-        return this.getUniformBuffer().length
     }
 
     getUniformBuffer(){

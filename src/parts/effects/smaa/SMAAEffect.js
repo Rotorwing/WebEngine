@@ -53,7 +53,8 @@ class SMAAEffect {
         this.sourceTexture = null;
         this.destinationTexture = null;
 
-        this.sharedUniforms = null;
+        this.sharedData = new Float32Array(4);
+        this.sharedDataUniform = null;
     }
 
     setup(sourceTexture, destinationTexture){
@@ -66,7 +67,7 @@ class SMAAEffect {
         this.blendRenderTexture = new RenderTexture(`${this.name}_blend`,{width: sourceTexture.width, height: sourceTexture.height}, sourceTexture.config.format, this._engine);
         this.blendRenderTexture.build();
 
-        this.sharedUniforms = new Uniform(`${this.name}_sharedUniform`, this._engine.device, this._getUniformData());
+        this.sharedDataUniform = new Uniform(`${this.name}_sharedUniform`, this._engine.device, this.sharedData);
 
         this.edgeDetectionRenderTextureSampler = this._engine.device.createSampler({
             magFilter: 'linear',
@@ -85,8 +86,13 @@ class SMAAEffect {
         this.blendRenderTexture.sampler = this.blendRenderTextureSampler;
 
         this.edgeDetectionEffect.setup(sourceTexture, this.edgeDetectionRenderTexture);
-        this.calculationEffect.setup(this.edgeDetectionRenderTexture, this.blendRenderTexture, SMAAEffect.areaTexture, SMAAEffect.searchTexture, this.sharedUniforms);
-        this.blendEffect.setup(this.blendRenderTexture, sourceTexture, destinationTexture, this.sharedUniforms);
+        // this.edgeDetectionEffect.setup(sourceTexture, destinationTexture);
+
+        this.calculationEffect.setup(this.edgeDetectionRenderTexture, this.blendRenderTexture, SMAAEffect.areaTexture, SMAAEffect.searchTexture, this.sharedDataUniform);
+        // this.calculationEffect.setup(this.edgeDetectionRenderTexture, destinationTexture, SMAAEffect.areaTexture, SMAAEffect.searchTexture, this.sharedDataUniform);
+        this.blendEffect.setup(this.blendRenderTexture, sourceTexture, destinationTexture, this.sharedDataUniform);
+
+        this.updateUniforms();
     }
 
     render(commandEncoder, engine){
@@ -102,16 +108,22 @@ class SMAAEffect {
         this.blendRenderTexture.resize(...newSize);
 
         // update shared uniforms
-        this.sharedUniforms.data = this._getUniformData();
-        this.sharedUniforms.writeBuffer(this._engine.device);
+        this.sharedDataUniform.data = this._getUniformData();
+        this.sharedDataUniform.writeBuffer(this._engine.device);
 
         // call onResize for each effect
         this.edgeDetectionEffect.onResize(engine);
         this.calculationEffect.onResize(engine);
         this.blendEffect.onResize(engine);
+
+        this.updateUniforms();
     }
 
-    _getUniformData(){
-        return new Float32Array([1.0/this.sourceTexture.width, 1.0/this.sourceTexture.height, this.sourceTexture.width, this.sourceTexture.height]);
+    updateUniforms(){
+        this.sharedData[0] = 1.0/this.sourceTexture.width;
+        this.sharedData[1] = 1.0/this.sourceTexture.height;
+        this.sharedData[2] = this.sourceTexture.width;
+        this.sharedData[3] = this.sourceTexture.height;
+        this.sharedDataUniform.writeBuffer(this._engine.device);
     }
 }

@@ -1,4 +1,4 @@
-class PointLightShader extends EffectShader {
+class PointLightShader extends LightEffectShader {
     constructor(label){
         super(label ?? "pointLightShader",
 /* glsl */ `
@@ -86,7 +86,7 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     // let lightIntensity = uniformData[input.offset + 1].w;
 
 
-    let lightPositionW = uniformData[input.offset + 3];
+    let lightPositionW = uniformData[input.offset + 3].xyz;
     let lightColor = uniformData[input.offset + 4].xyz;
     let lightIntensity = uniformData[input.offset + 4].w;
     let range = uniformData[input.offset + 5].x;
@@ -96,7 +96,7 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     let diffuseColor = deferred0Color.rgb;
     let normalColor = deferred1Color.rgb;
 
-    let toLight = lightPositionW.xyz - positionW;
+    let toLight = lightPositionW - positionW;
     let lightDistance = length(toLight);
     let lightDir = normalize(toLight);
 
@@ -119,73 +119,6 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     return finalColor;
 }
         `);
-
-// deferredCompositeShader.addUniformRequirement("GlobalUniforms", 0, Float32Array, 16);
-// deferredCompositeShader.addUniformRequirement("uniformData", 1, Float32Array, 256 * 4); // 256 vec4s
-
-// pointLightShader.addUniformRequirement("FragmentUniforms", 0, Float32Array, 3);
-
-// pointLightShader.addTextureRequirement("deferredTarget0", 1);
-// pointLightShader.addTextureRequirement("deferredTarget1", 3);
-// pointLightShader.addTextureRequirement("deferredTarget2", 5);
-
-// pointLightShader.addTextureRequirement("deferredTargetD", 7, true); // depth texture doesn't need a sampler
-
-
-
-        this.pipelineSettings.fragment.targets = [
-            {
-                format: "rgba16float",
-                blend: {
-                    color: { srcFactor: "one", dstFactor: "one", operation: "add" },
-                    alpha: { srcFactor: "one", dstFactor: "one", operation: "add" },
-                },
-            },
-        ]
-
-        this.pipelineSettings.depthStencil = {
-            depthWriteEnabled: false,
-            depthCompare: 'always',
-            format: 'depth24plus-stencil8',
-            stencilFront: { compare: "not-equal", failOp: "keep", depthFailOp: "keep", passOp: "keep" },
-            stencilBack:  { compare: "not-equal", failOp: "keep", depthFailOp: "keep", passOp: "keep" },
-            // stencilFront: { compare: "always", failOp: "keep", depthFailOp: "keep", passOp: "keep" },
-            // stencilBack:  { compare: "always", failOp: "keep", depthFailOp: "keep", passOp: "keep" },
-        }
-    }
-
-    onBuildPipeline(engine){
-        const device = engine.device;
-
-        this.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
-            label: "Local Bind Group Layout",
-            entries: [
-                BindGroupLayouts.Texture2D(0), // deferredTarget0
-                BindGroupLayouts.Sampler(1),   // deferredTarget0 Sampler
-
-                BindGroupLayouts.Texture2D(2), // deferredTarget1
-                BindGroupLayouts.Sampler(3),   // deferredTarget1 Sampler
-
-                BindGroupLayouts.Texture2D(4), // deferredTarget2
-                BindGroupLayouts.Sampler(5),   // deferredTarget2 Sampler
-
-                BindGroupLayouts.TextureDepth2D(6), // depthTexture
-            ]
-        });
-
-        // console.log('layout', shader.pipelineSettings.layout);
-
-        this.pipelineSettings.layout = device.createPipelineLayout({
-            label: "Composite Pipeline Layout",
-            bindGroupLayouts: [
-                WebEngine.sceneBindGroupLayout,     // @group(0)
-                this.localBindGroupLayout          // @group(1)
-            ]
-        });
-
-
-        // console.log('layout', shader.pipelineSettings.layout);
-
     }
 }
 

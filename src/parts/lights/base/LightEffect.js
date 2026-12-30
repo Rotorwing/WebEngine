@@ -3,6 +3,7 @@ class LightEffect extends Effect {
         super(name, engine, shader);
 
         this.renderDescriptor = {
+            label: 'LightEffectRenderDescriptor',
             colorAttachments: [
             { // renderView
                 view: undefined,

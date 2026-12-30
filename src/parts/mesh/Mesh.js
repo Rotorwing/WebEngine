@@ -18,6 +18,10 @@ class Mesh extends TransformNode {
 
         this._bounds = null;
         this._updateBounds();
+
+
+        /** @type {MeshData} */
+        this._wireframeMeshData = null;
     }
 
     _updateBounds(){
@@ -63,6 +67,27 @@ class Mesh extends TransformNode {
         this.copyTransform(this, newMesh);
         newMesh._bounds.parent = newMesh;
         return newMesh;
+    }
+
+    getWireframeMeshData(){
+        if(!this._meshData) return null;
+        if(this._wireframeMeshData) return this._wireframeMeshData;
+
+        this._wireframeMeshData = new MeshData(this.meshData.name+"_wireframe");
+        this._wireframeMeshData._positions = this._meshData.positions;
+        this._wireframeMeshData._normals = this._meshData.normals;
+        this._wireframeMeshData._uvs = this._meshData.uvs;
+        this._wireframeMeshData._indices = [];
+        for(let i = 0; i < this._meshData.indices.length;i+=3){
+            this._wireframeMeshData._indices.push(
+                this._meshData.indices[i],
+                this._meshData.indices[i+1],
+                this._meshData.indices[i+1],
+                this._meshData.indices[i+2],
+                this._meshData.indices[i+2],
+                this._meshData.indices[i],
+            )
+        }
     }
 
 }

@@ -217,36 +217,12 @@ fn fs_main(input: VertexOutput) -> FragmentOutput {
                 //     visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
                 //     buffer: { type: "uniform" }
                 // },
-                {
-                    binding: 0, // diffuseTexture
-                    visibility: GPUShaderStage.FRAGMENT,
-                    texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-                },
-                {
-                    binding: 1, // diffuseSampler
-                    visibility: GPUShaderStage.FRAGMENT,
-                    sampler: { type: "filtering" }
-                },
-                {
-                    binding: 2, // normalTexture
-                    visibility: GPUShaderStage.FRAGMENT,
-                    texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-                },
-                {
-                    binding: 3, // normalSampler
-                    visibility: GPUShaderStage.FRAGMENT,
-                    sampler: { type: "filtering" }
-                },
-                {
-                    binding: 4, // roughnessTexture
-                    visibility: GPUShaderStage.FRAGMENT,
-                    texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-                },
-                {
-                    binding: 5, // roughnessSampler
-                    visibility: GPUShaderStage.FRAGMENT,
-                    sampler: { type: "filtering" }
-                },
+                BindGroupLayouts.Texture2D(0),
+                BindGroupLayouts.Sampler(1),
+                BindGroupLayouts.Texture2D(2),
+                BindGroupLayouts.Sampler(3),
+                BindGroupLayouts.Texture2D(4),
+                BindGroupLayouts.Sampler(5),
             ]
         });
 

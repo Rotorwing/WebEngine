@@ -36,6 +36,12 @@ class EntityBase {
     set position(value) {
         this.root.position = value;
     }
+    setPosition(vec_x, y, z){
+        this.root.setPosition(vec_x, y, z);
+    }
+    setRotation(vec_x, y, z, w){
+        this.root.setRotation(vec_x, y, z, w);
+    }
 
     get rotation() {
         return this.root.rotation;

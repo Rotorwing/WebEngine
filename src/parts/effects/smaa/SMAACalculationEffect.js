@@ -48,7 +48,6 @@ class SMAACalculationEffect extends Effect {
     }
 
     onResize(engine){
-        this.renderDescriptor.colorAttachments[0].view = this.outputTexture.view;
         this._build();
     }
 }

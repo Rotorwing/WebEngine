@@ -60,6 +60,7 @@ class Effect {
         this._bindGroupResources = new BindGroupResources();
 
         this.renderDescriptor = {
+            label: this.name+'EffectRenderDescriptor',
             colorAttachments: [
             { // renderView
                 view: undefined,
@@ -109,11 +110,21 @@ class Effect {
     }
     _buildBindGroup(){
         // console.log(this._bindGroupResources.getEntries());
-        this._bindGroup = this._engine.device.createBindGroup({
-            label: `${this._name} Bind Group`,
-            layout: this._shader.localBindGroupLayout,
-            entries: this._bindGroupResources.getEntries()
-        });
+        const entries = this._bindGroupResources.getEntries();
+        for(let entry of entries){
+            if(!entry?.resource){
+                console.error("Entry missing resource for bind group:", entry, "Resource is:", entry?.resource)
+            }
+        }
+        if(this._shader.localBindGroupLayout){
+            this._bindGroup = this._engine.device.createBindGroup({
+                label: `${this._name} Bind Group`,
+                layout: this._shader.localBindGroupLayout,
+                entries: entries
+            });
+        }else{
+            console.warn(`${this._name}:Shader ${this._shader.name} does not have a local bind group layout. Bind group not created.`);
+        }
     }
 
     render(commandEncoder, engine, vertexIndex=0, alterPass=null){
@@ -128,7 +139,9 @@ class Effect {
 
     setBindGroups(passEncoder){
         // This gets overridden to set whatever binding are needed for this effect!
-        passEncoder.setBindGroup(0, this._bindGroup);
+        if(this._bindGroup){
+            passEncoder.setBindGroup(0, this._bindGroup);
+        }
     }
 
     computeWithPass(passEncoder, engine, vertexIndex=0, alterPass=null, callOnRender=true){

@@ -9,6 +9,7 @@ class TransformNode {
         this._parent = null;
         this._children = [];
         this._dirtyTransform = true;
+        this._dirtyUniforms = true;
         this._frozenTransform = false;
         this._unfreezable = false;
 
@@ -109,6 +110,8 @@ class TransformNode {
         if(! (this in node.children)){
             node.children.push(this);
         }
+
+        this.dirtyTransform();
     }
     removeParent(){
         if(this._parent){
@@ -146,6 +149,9 @@ class TransformNode {
         this._dirtyTransform = true;
         if(this._unfreezable){
             this._frozenTransform = false;
+        }
+        if(!this._frozenTransform){
+            this.dirtyUniforms();
         }
     }
 
@@ -224,6 +230,23 @@ class TransformNode {
         }
         
         return position;
+    }
+
+    getWorldDirection(localVector){
+        const out = glMatrix.vec3.create();
+        glMatrix.vec3.transformQuat(out, localVector, this.getWorldRotation());
+        return out;
+    }
+
+    dirtyUniforms(){
+        this._dirtyUniforms = true;
+    }
+    cleanUniforms(){
+        this._dirtyUniforms = false;
+    }
+
+    isDirtyUniforms(){
+        return this._dirtyUniforms;
     }
 
     getUniformBuffer(){

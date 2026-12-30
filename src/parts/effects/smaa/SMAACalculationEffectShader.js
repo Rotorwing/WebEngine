@@ -474,17 +474,17 @@ fn blendingWeightCalculationPS(
             coords.x = searchXLeft(edgesTex, edgesSamp, searchTex, searchSamp, offset[0].xy, offset[2].x);
             coords.y = offset[1].y; // offset[1].y = texcoord.y - 0.25 * screen.inv_size.y (@CROSSING_OFFSET)
             d.x = coords.x;
-
+            
             // Now fetch the left crossing edges, two at a time using bilinear
             // filtering. Sampling at -0.25 (see @CROSSING_OFFSET) enables to
             // discern what value each edge has:
             var e1 = textureSampleLevel(edgesTex, edgesSamp, coords.xy, 0.0).r;
-
+            
             // Find the distance to the right:                                  (1.25, -0.125) +2*steps
             coords.z = searchXRight(edgesTex, edgesSamp, searchTex, searchSamp, offset[0].zw, offset[2].y);
             d.y = coords.z;
 
-
+            
             // return vec4f(d.x, d.y, 0.0, 1.0); // debug
 
             // We want the distances to be in pixel units (doing this here allow to
@@ -507,7 +507,7 @@ fn blendingWeightCalculationPS(
             // Fix corners:
             coords.y = texcoord.y;
             weights.rg = detectHorizontalCornerPattern(edgesTex, edgesSamp, weights.rg, coords.xyzy, d);
-        
+            
         
         }else{
             e.r = 0.0; // Skip vertical processing.
@@ -546,6 +546,7 @@ fn blendingWeightCalculationPS(
         coords.x = texcoord.x;
         weights.ba = detectVerticalCornerPattern(edgesTex, edgesSamp, weights.ba, coords.xyxz, d);
     }
+        
 
     // return vec4f(coords, 1.0);
     return weights;

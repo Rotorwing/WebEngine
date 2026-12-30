@@ -159,7 +159,7 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     // var blendTest = textureSampleLevel(blendTexture, blendSampler, texcoord, 0.0);
 
     // return colorTest+vec4f(blendTest.xz, 0.0, 1.0);
-
+    // return colorTest;
     var color = neighborhoodBlendingPS(texcoord, offset, colorTexture, colorSampler, blendTexture, blendSampler);
     return color;
 }

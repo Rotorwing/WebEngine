@@ -3,12 +3,14 @@ class HBAOPBlendEffect extends Effect {
         super(name, engine, shader ?? ShaderStore.shaders['defaultHBAOPBlendEffectShader']);
 
         this.renderDescriptor = {
+            label: 'HBAPBlendEffectRenderDescriptor',
             colorAttachments: [
             { // renderView
                 view: undefined,
                 clearValue: [0.0, 0.0, 0.0, 1.0],
                 loadOp: 'clear',
                 storeOp: 'store',
+                depthReadOnly: true,
             }
             ],
             // depthStencilAttachment: {

@@ -13,6 +13,15 @@ class PointLight extends LightBase {
         super.setup();
     }
 
+    getUniformBuffer(){
+        const wMatrix = this.getWorldMatrix();
+        return [
+            ...wMatrix,
+            this.lightData.color[0], this.lightData.color[1], this.lightData.color[2], this.lightData.intensity,
+            this.lightData.range*0.95, 0.0, 0.0, 0.0
+        ];
+    }
+
     get meshData(){
         return this._volumeMeshData;
     }

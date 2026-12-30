@@ -29,13 +29,13 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
     let size = vec2f(textureDimensions(renderTexture));
     let color = textureLoad(renderTexture, vec2i(input.uv * size), 0);
 
-    const contrast = 1.2;
-    const gamma = 2.2;
+    // const contrast = 1.2;
+    // const gamma = 2.2;
 
     var finalColor = color.rgb;
-    finalColor = pow(finalColor.rgb, vec3f(1.0/gamma)); // apply gamma correction
+    // finalColor = pow(finalColor.rgb, vec3f(1.0/gamma)); // apply gamma correction
 
-    finalColor = (finalColor.rgb - 0.5) * contrast + 0.5; // apply contrast
+    // finalColor = (finalColor.rgb - 0.5) * contrast + 0.5; // apply contrast
 
     return vec4f(finalColor, 1.0);
 }
@@ -51,11 +51,7 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
         this.localBindGroupLayout = device.createBindGroupLayout({ // @group(0)
             label: "Output Bind Group Layout",
             entries: [
-                {
-                    binding: 0, // renderResult
-                    visibility: GPUShaderStage.FRAGMENT,
-                    texture: { sampleType: "float", viewDimension: "2d", multisampled: false }
-                },
+                BindGroupLayouts.Texture2D(0)
             ]
         });
 

@@ -79,15 +79,28 @@
      <script src = "/src/parts/shader/EffectShader.js"></script>
      <script src = "/src/parts/shader/DeferredShader.js"></script>
      <script src = "/src/parts/shader/VolumeMaskShader.js"></script>
+     <script src = "/src/parts/shader/FlatShader.js"></script>
+     <script src = "/src/parts/shader/WireframeShader.js"></script>
+     <script src = "/src/parts/shader/StencilMaskShader.js"></script>
 
      <script src = "/src/parts/material/Material.js"></script>
      <script src = "/src/parts/material/StandardDeferredMaterial.js"></script>
+     <script src = "/src/parts/material/StandardWireframeMaterial.js"></script>
+     <script src = "/src/parts/material/StandardFlatMaterial.js"></script>
+     <script src = "/src/parts/material/StandardMaskMaterial.js"></script>
 
      <script src = "/src/parts/effects/Effect.js"></script>
      <script src = "/src/parts/effects/ComputeEffect.js"></script>
+     <script src = "/src/parts/effects/clear/ClearEffect.js"></script>
+
+     <script src = "/src/parts/effects/alphaover/AlphaOverEffect.js"></script>
+     <script src = "/src/parts/effects/alphaover/AlphaOverEffectShader.js"></script>
+
      <script src = "/src/parts/effects/output/OutputEffect.js"></script>
      <script src = "/src/parts/effects/output/OutputEffectShader.js"></script>
-     <script src = "/src/parts/effects/clear/ClearEffect.js"></script>
+
+     <script src = "/src/parts/effects/tonemap/TonemapEffect.js"></script>
+     <script src = "/src/parts/effects/tonemap/TonemapEffectShader.js"></script>
 
      <script src = "/src/parts/effects/smaa/SMAAEffect.js"></script>
      <script src = "/src/parts/effects/smaa/SMAAEdgeEffect.js"></script>
@@ -115,9 +128,13 @@
 
      <script src = "/src/parts/lights/base/LightBase.js"></script>
      <script src = "/src/parts/lights/base/LightEffect.js"></script>
+     <script src = "/src/parts/lights/base/LightEffectShader.js"></script>
      <script src = "/src/parts/lights/point/PointLight.js"></script>
      <script src = "/src/parts/lights/point/PointLightShader.js"></script>
      <script src = "/src/parts/lights/spot/SpotLight.js"></script>
+
+     <script src = "/src/parts/lights/ring/RingLight.js"></script>
+     <script src = "/src/parts/lights/ring/RingLightShader.js"></script>
 
      <script src = "/src/engine/WebEngine.js"></script>
 
@@ -159,6 +176,7 @@
     <script src="/assets/js/cubeMesh-0.js"></script>
     <script src="/assets/js/level1Mesh-0.js"></script>
     <script src="/assets/js/doorMesh-0.js"></script>
+    <script src="/assets/js/portalMesh-0.js"></script>
 
     <!-- Plugins -->
 
@@ -169,6 +187,7 @@
     <!-- Utilities -->
 
     <!-- Game -->
+     <script src="/portal/game/core/PortalEngine.js"></script>
      <script src="/portal/game/core/game.js"></script>
      <script src="/portal/game/core/constants.js"></script>
 
@@ -176,7 +195,15 @@
      <script src="/portal/game/entities/ButtonEntity.js"></script>
      <script src="/portal/game/entities/CubeEntity.js"></script>
      <script src="/portal/game/entities/DoorEntity.js"></script>
-     <script src="/portal/game/entities/PortalEntity.js"></script>
+
+     <script src="/portal/game/entities/portal/PortalEntity.js"></script>
+     <script src="/portal/game/entities/portal/PortalMaskMaterial.js"></script>
+     <script src="/portal/game/entities/portal/PortalMaskMesh.js"></script>
+     <script src="/portal/game/entities/portal/PortalMaskShader.js"></script>
+     <script src="/portal/game/entities/portal/effect/PortalClearEffect.js"></script>
+     <script src="/portal/game/entities/portal/effect/PortalClearEffectShader.js"></script>
+     <script src="/portal/game/entities/portal/debug/PortaldebugEffect.js"></script>
+     <script src="/portal/game/entities/portal/debug/PortalDebugEffectShader.js"></script>
      
      <script src="/portal/game/player/Player.js"></script>
      <script src="/portal/game/player/PortalGun.js"></script>
